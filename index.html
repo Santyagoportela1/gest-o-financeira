@@ -2,9 +2,10 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Painel de Indicadores Econômicos — Cultura Econômica</title>
-<meta name="description" content="Selic, IPCA, dólar, desemprego, PIB, reservas e criptoativos atualizados diariamente com dados do Banco Central, IBGE e CoinGecko.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5c4d">
+<title>Cultura Econômica — Indicadores & Ferramentas</title>
+<meta name="description" content="Selic, IPCA, dólar, PIB, reservas, criptoativos, simulador de investimentos e conversor de moedas.">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
 <style>
@@ -15,40 +16,112 @@
     --suave: #6b6a65;
     --linha: #e2dfd6;
     --destaque: #0f5c4d;
+    --destaque-claro: #e7f2ef;
     --alta: #b3361d;
     --baixa: #1d6b3a;
+    --ouro: #c78b14;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--bg); color: var(--tinta);
     font-family: Georgia, "Times New Roman", serif;
+    padding-bottom: calc(74px + env(safe-area-inset-bottom));
   }
   header {
-    max-width: 1180px; margin: 0 auto; padding: 36px 24px 12px;
+    max-width: 1180px; margin: 0 auto; padding: 28px 20px 14px;
     border-bottom: 3px solid var(--tinta);
+  }
+  .topo-flex {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap;
   }
   .rotulo {
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--destaque);
     font-weight: 700;
   }
-  h1 { font-size: clamp(28px, 4vw, 44px); margin: 6px 0 8px; line-height: 1.1; }
-  .sub { font-family: system-ui, sans-serif; color: var(--suave); font-size: 14px; margin: 0 0 8px; }
-  main { max-width: 1180px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: clamp(26px, 4vw, 42px); margin: 4px 0 6px; line-height: 1.1; }
+  .sub { font-family: system-ui, sans-serif; color: var(--suave); font-size: 13px; margin: 0; }
+
+  /* Navegação de Abas (Topo no Desktop, Barra Inferior no Mobile) */
+  .nav-app {
+    max-width: 1180px; margin: 0 auto; padding: 14px 20px 0;
+    display: flex; gap: 8px; flex-wrap: wrap;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .nav-btn {
+    font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px;
+    border: 1px solid var(--linha); background: var(--papel); color: var(--tinta);
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: all .15s ease;
+  }
+  .nav-btn.ativo {
+    background: var(--destaque); color: #fff; border-color: var(--destaque);
+  }
+  .badge-alerta {
+    background: var(--alta); color: #fff; font-size: 11px; font-weight: 700;
+    padding: 1px 6px; border-radius: 99px; display: none;
+  }
+  .badge-alerta.visivel { display: inline-block; }
+
+  @media (max-width: 720px) {
+    .nav-app {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+      background: var(--papel); border-top: 1px solid var(--linha);
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+      box-shadow: 0 -2px 10px rgba(0,0,0,.06);
+    }
+    .nav-btn {
+      flex-direction: column; justify-content: center; text-align: center;
+      font-size: 11px; padding: 6px 4px; border: none; background: transparent;
+    }
+    .nav-btn.ativo { background: var(--destaque-claro); color: var(--destaque); }
+  }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 20px; }
+  .secao-aba { display: none; }
+  .secao-aba.ativa { display: block; }
+
+  .aviso {
+    font-family: system-ui, sans-serif; background: #fff6dc; border: 1px solid #e8d28a;
+    padding: 12px 16px; margin-bottom: 16px; font-size: 14px; display: none;
+  }
+  .banner-metas {
+    font-family: system-ui, sans-serif; background: #fdecea; border: 1px solid #e5a9a2;
+    border-left: 4px solid var(--alta); padding: 12px 16px; margin-bottom: 18px;
+    font-size: 14px; display: none;
+  }
+  .banner-metas strong { color: var(--alta); }
+
+  .titulo-bloco {
+    font-family: system-ui, sans-serif; font-size: 13px; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--suave); margin: 0 0 10px; font-weight: 700;
+    display: flex; align-items: center; gap: 6px;
+  }
+
   .cartoes {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;
-    margin-bottom: 28px;
+    margin-bottom: 26px;
   }
   .cartao {
+    position: relative;
     background: var(--papel); border: 1px solid var(--linha); border-top: 4px solid var(--destaque);
     padding: 16px 18px;
   }
-  .cartao .nome { font-family: system-ui, sans-serif; font-size: 13px; color: var(--suave); }
-  .cartao .valor { font-size: 28px; font-weight: 700; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
-  .cartao .valor small { font-size: 15px; font-weight: 400; color: var(--suave); margin-left: 3px; }
+  .cartao.favorito { border-top-color: var(--ouro); }
+  .btn-fav {
+    position: absolute; top: 10px; right: 10px;
+    background: transparent; border: none; cursor: pointer;
+    font-size: 18px; line-height: 1; color: #c7c3b8; padding: 4px;
+  }
+  .btn-fav.ativo { color: var(--ouro); }
+  .cartao .nome { font-family: system-ui, sans-serif; font-size: 13px; color: var(--suave); padding-right: 22px; }
+  .cartao .valor { font-size: 26px; font-weight: 700; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .cartao .valor small { font-size: 14px; font-weight: 400; color: var(--suave); margin-left: 3px; }
   .cartao .meta { font-family: system-ui, sans-serif; font-size: 12px; color: var(--suave); }
   .var { font-family: system-ui, sans-serif; font-size: 13px; font-weight: 600; margin-top: 6px; }
   .var.alta { color: var(--alta); } .var.baixa { color: var(--baixa); } .var.igual { color: var(--suave); }
+
   .controles {
     font-family: system-ui, sans-serif; display: flex; gap: 6px; align-items: center;
     margin: 0 0 16px; flex-wrap: wrap;
@@ -59,18 +132,83 @@
     background: transparent; color: var(--tinta); cursor: pointer;
   }
   .controles button.ativo { background: var(--tinta); color: var(--papel); }
-  .graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 18px; }
+
+  .graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 18px; }
   @media (max-width: 560px) { .graficos { grid-template-columns: 1fr; } }
   .painel { background: var(--papel); border: 1px solid var(--linha); padding: 18px 18px 12px; }
   .painel h2 { font-size: 20px; margin: 0 0 2px; }
   .painel .fonte { font-family: system-ui, sans-serif; font-size: 12px; color: var(--suave); margin: 0 0 10px; }
-  .painel .area { position: relative; height: 260px; }
-  .aviso {
-    font-family: system-ui, sans-serif; background: #fff6dc; border: 1px solid #e8d28a;
-    padding: 12px 16px; margin-bottom: 18px; font-size: 14px; display: none;
+  .painel .area { position: relative; height: 250px; }
+
+  /* Ferramentas Interativas (Simulador, Conversor, Alertas) */
+  .ferramenta-box {
+    background: var(--papel); border: 1px solid var(--linha); border-top: 4px solid var(--destaque);
+    padding: 22px; font-family: system-ui, -apple-system, sans-serif;
   }
+  .ferramenta-box h2 {
+    font-family: Georgia, serif; font-size: 24px; margin: 0 0 6px;
+  }
+  .ferramenta-box p.desc {
+    color: var(--suave); font-size: 14px; margin: 0 0 20px;
+  }
+  .form-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;
+    margin-bottom: 20px;
+  }
+  .campo label {
+    display: block; font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .05em; color: var(--suave); margin-bottom: 6px;
+  }
+  .campo input, .campo select {
+    width: 100%; padding: 10px 12px; font-size: 15px; font-family: inherit;
+    border: 1px solid #c9c5ba; background: #fcfbf8; color: var(--tinta);
+  }
+  .campo input:focus, .campo select:focus {
+    outline: 2px solid var(--destaque); border-color: var(--destaque);
+  }
+  .btn-acao {
+    background: var(--destaque); color: #fff; border: none; padding: 11px 18px;
+    font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .btn-acao:hover { opacity: .92; }
+
+  .res-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;
+    padding-top: 16px; border-top: 1px solid var(--linha);
+  }
+  .res-item {
+    background: var(--bg); padding: 14px; border-left: 3px solid var(--destaque);
+  }
+  .res-item.destaque { background: var(--destaque-claro); }
+  .res-item .r-lbl { font-size: 12px; color: var(--suave); }
+  .res-item .r-val { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .res-item .r-sub { font-size: 12px; color: var(--suave); margin-top: 3px; }
+
+  .lista-alertas {
+    list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 10px;
+  }
+  .item-alerta {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 12px 14px; border: 1px solid var(--linha); background: var(--bg);
+    flex-wrap: wrap;
+  }
+  .item-alerta.atingido {
+    background: #fdecea; border-color: #e5a9a2; border-left: 4px solid var(--alta);
+  }
+  .tag-status {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 3px 8px;
+    background: #e2dfd6; color: var(--tinta);
+  }
+  .item-alerta.atingido .tag-status {
+    background: var(--alta); color: #fff;
+  }
+  .btn-remover {
+    background: transparent; border: 1px solid #c9c5ba; color: var(--suave);
+    padding: 5px 10px; font-size: 12px; cursor: pointer;
+  }
+
   footer {
-    max-width: 1180px; margin: 0 auto; padding: 18px 24px 40px; font-family: system-ui, sans-serif;
+    max-width: 1180px; margin: 0 auto; padding: 18px 20px 32px; font-family: system-ui, sans-serif;
     font-size: 12px; color: var(--suave); border-top: 1px solid var(--linha); line-height: 1.6;
   }
   footer a { color: var(--destaque); }
@@ -78,34 +216,154 @@
 </head>
 <body>
 <header>
-  <div class="rotulo">Cultura Econômica</div>
-  <h1>Painel de Indicadores</h1>
+  <div class="topo-flex">
+    <div>
+      <div class="rotulo">Cultura Econômica</div>
+      <h1>Painel de Indicadores</h1>
+    </div>
+  </div>
   <p class="sub" id="atualizado">Carregando dados…</p>
 </header>
 
+<nav class="nav-app" id="nav-app" aria-label="Navegação principal">
+  <button class="nav-btn ativo" data-aba="painel">📊 Painel</button>
+  <button class="nav-btn" data-aba="simulador">💰 Simulador</button>
+  <button class="nav-btn" data-aba="conversor">💱 Conversor</button>
+  <button class="nav-btn" data-aba="alertas">🔔 Alertas <span class="badge-alerta" id="badge-alertas">0</span></button>
+</nav>
+
 <main>
   <div class="aviso" id="aviso"></div>
-  <section class="cartoes" id="cartoes"></section>
+  <div class="banner-metas" id="banner-metas"></div>
 
-  <div class="controles" id="controles">
-    <span>Período dos gráficos:</span>
-    <button data-anos="1">1 ano</button>
-    <button data-anos="3">3 anos</button>
-    <button data-anos="5" class="ativo">5 anos</button>
-    <button data-anos="10">10 anos</button>
-  </div>
+  <!-- ABA 1: PAINEL DE INDICADORES E FAVORITOS -->
+  <section class="secao-aba ativa" id="aba-painel">
+    <div id="bloco-favoritos" style="display:none;">
+      <div class="titulo-bloco">★ Meus Favoritos Salvos</div>
+      <section class="cartoes" id="cartoes-favoritos"></section>
+    </div>
 
-  <section class="graficos" id="graficos"></section>
+    <div class="titulo-bloco" id="titulo-todos" style="display:none;">Todos os Indicadores</div>
+    <section class="cartoes" id="cartoes"></section>
+
+    <div class="controles" id="controles">
+      <span>Período dos gráficos:</span>
+      <button data-anos="1">1 ano</button>
+      <button data-anos="3">3 anos</button>
+      <button data-anos="5" class="ativo">5 anos</button>
+      <button data-anos="10">10 anos</button>
+    </div>
+
+    <section class="graficos" id="graficos"></section>
+  </section>
+
+  <!-- ABA 2: SIMULADOR SELIC / CDI / INFLAÇÃO -->
+  <section class="secao-aba" id="aba-simulador">
+    <div class="ferramenta-box">
+      <h2>Simulador de Rendimento & Poder de Compra</h2>
+      <p class="desc">Simula rendimentos utilizando a taxa Selic e o IPCA acumulados em 12 meses carregados diretamente do Banco Central.</p>
+
+      <div class="form-grid">
+        <div class="campo">
+          <label for="sim-inicial">Aporte Inicial (R$)</label>
+          <input type="number" id="sim-inicial" value="1000" min="0" step="100">
+        </div>
+        <div class="campo">
+          <label for="sim-mensal">Aporte Mensal (R$)</label>
+          <input type="number" id="sim-mensal" value="200" min="0" step="50">
+        </div>
+        <div class="campo">
+          <label for="sim-meses">Prazo (meses)</label>
+          <input type="number" id="sim-meses" value="12" min="1" max="360">
+        </div>
+        <div class="campo">
+          <label for="sim-pct-cdi">Percentual do CDI / Selic (%)</label>
+          <select id="sim-pct-cdi">
+            <option value="100" selected>100% da Selic / CDI (Tesouro Selic / CDB)</option>
+            <option value="110">110% do CDI (CDB Promocional)</option>
+            <option value="90">90% do CDI (Isento IR — LCI / LCA)</option>
+            <option value="85">85% do CDI (Isento IR — LCI / LCA)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="res-grid" id="sim-resultado"></div>
+    </div>
+  </section>
+
+  <!-- ABA 3: CONVERSOR DE CÂMBIO E CRIPTO -->
+  <section class="secao-aba" id="aba-conversor">
+    <div class="ferramenta-box">
+      <h2>Conversor Rápido (Real, Dólar & Cripto)</h2>
+      <p class="desc">Conversão instantânea usando a última cotação oficial do Dólar PTAX (BCB) e dos criptoativos (CoinGecko).</p>
+
+      <div class="form-grid">
+        <div class="campo">
+          <label for="conv-valor">Valor para converter</label>
+          <input type="number" id="conv-valor" value="1000" min="0" step="any">
+        </div>
+        <div class="campo">
+          <label for="conv-origem">Moeda / Ativo de origem</label>
+          <select id="conv-origem">
+            <option value="BRL" selected>Real Brasileiro (BRL)</option>
+            <option value="USD">Dólar PTAX (USD)</option>
+            <option value="BTC">Bitcoin (BTC)</option>
+            <option value="ETH">Ethereum (ETH)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="res-grid" id="conv-resultado"></div>
+    </div>
+  </section>
+
+  <!-- ABA 4: ALERTAS DE META LOCAIS -->
+  <section class="secao-aba" id="aba-alertas">
+    <div class="ferramenta-box">
+      <h2>Alertas de Meta no Dispositivo</h2>
+      <p class="desc">Defina alvos para Dólar, IPCA, Selic ou Criptoativos. Os alertas ficam salvos no seu aparelho e destacam quando o valor atingir a meta.</p>
+
+      <div class="form-grid">
+        <div class="campo">
+          <label for="alerta-serie">Indicador</label>
+          <select id="alerta-serie"></select>
+        </div>
+        <div class="campo">
+          <label for="alerta-condicao">Condição</label>
+          <select id="alerta-condicao">
+            <option value="maior">Maior ou igual a (≥)</option>
+            <option value="menor">Menor ou igual a (≤)</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="alerta-alvo">Valor-alvo</label>
+          <input type="number" id="alerta-alvo" step="any" placeholder="Ex: 5.80">
+        </div>
+        <div class="campo" style="display:flex; align-items:flex-end;">
+          <button type="button" class="btn-acao" id="btn-add-alerta" style="width:100%;">+ Salvar Alerta</button>
+        </div>
+      </div>
+
+      <ul class="lista-alertas" id="lista-alertas"></ul>
+    </div>
+  </section>
 </main>
 
 <footer>
   Dados do Sistema Gerenciador de Séries Temporais (SGS) do Banco Central do Brasil (inclui séries do IBGE) e cotações de criptoativos via <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer">CoinGecko</a> (Powered by CoinGecko).
-  Atualização automática diária. <a href="data/indicadores.json">Baixar os dados (JSON)</a>.
+  Preferências e alertas salvos localmente neste navegador. <a href="data/indicadores.json">Baixar os dados (JSON)</a>.
 </footer>
 
 <script>
 (function () {
   const COR = "#0f5c4d";
+  const STORAGE_FAV = "ce_favoritos_v1";
+  const STORAGE_ALERTAS = "ce_alertas_v1";
+
+  let seriesGlobais = [];
+  let favoritos = JSON.parse(localStorage.getItem(STORAGE_FAV) || "[]");
+  let alertas = JSON.parse(localStorage.getItem(STORAGE_ALERTAS) || "[]");
+
   const fmt = (v, casas) => v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
   const fmtData = (iso, freq) => {
     const [a, m, d] = iso.split("-").map(Number);
@@ -120,6 +378,12 @@
     return unidade === "R$" || unidade === "US$";
   }
 
+  function obterUltimoValor(id) {
+    const s = seriesGlobais.find((item) => item.id === id);
+    if (!s || !s.pontos || !s.pontos.length) return null;
+    return s.pontos[s.pontos.length - 1][1];
+  }
+
   function valorHaUmAno(pontos) {
     const ultimo = new Date(pontos[pontos.length - 1][0]);
     const alvo = new Date(ultimo); alvo.setFullYear(alvo.getFullYear() - 1);
@@ -128,14 +392,36 @@
     return melhor || (pontos.length > 1 ? pontos[0] : null);
   }
 
-  function cartao(s) {
+  /* NAVEGAÇÃO ENTRE ABAS */
+  document.getElementById("nav-app").addEventListener("click", (e) => {
+    const btn = e.target.closest(".nav-btn");
+    if (!btn) return;
+    const alvo = btn.dataset.aba;
+    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("ativo", b === btn));
+    document.querySelectorAll(".secao-aba").forEach((sec) => sec.classList.toggle("ativa", sec.id === "aba-" + alvo));
+  });
+
+  /* FAVORITOS E CARTÕES */
+  function alternarFavorito(id) {
+    if (favoritos.includes(id)) {
+      favoritos = favoritos.filter((x) => x !== id);
+    } else {
+      favoritos.push(id);
+    }
+    localStorage.setItem(STORAGE_FAV, JSON.stringify(favoritos));
+    renderizarCartoes();
+  }
+
+  function cartaoHTML(s) {
     const p = s.pontos;
     const ult = p[p.length - 1];
     const moeda = isMoeda(s.unidade);
     const prefixo = moeda ? `${s.unidade} ` : "";
     const sufixo = moeda ? "" : `<small>${s.unidade}</small>`;
     const ref = valorHaUmAno(p);
+    const ehFav = favoritos.includes(s.id);
     let variacao = "";
+
     if (ref && ref[0] !== ult[0]) {
       const dif = ult[1] - ref[1];
       const ehPositivoBom =
@@ -144,11 +430,7 @@
         ["reservas", "pib12m", "pib_var", "pib_per_capita"].includes(s.id);
       let classe = "igual";
       if (Math.abs(dif) >= 1e-9) {
-        if (ehPositivoBom) {
-          classe = dif > 0 ? "baixa" : "alta";
-        } else {
-          classe = dif > 0 ? "alta" : "baixa";
-        }
+        classe = ehPositivoBom ? (dif > 0 ? "baixa" : "alta") : (dif > 0 ? "alta" : "baixa");
       }
       const seta = Math.abs(dif) < 1e-9 ? "=" : dif > 0 ? "▲" : "▼";
       const texto = moeda
@@ -156,7 +438,9 @@
         : `${seta} ${fmt(Math.abs(dif), s.casas)} p.p. em 12 meses`;
       variacao = `<div class="var ${classe}">${texto}</div>`;
     }
-    return `<article class="cartao">
+
+    return `<article class="cartao ${ehFav ? "favorito" : ""}">
+      <button type="button" class="btn-fav ${ehFav ? "ativo" : ""}" data-fav="${s.id}" title="${ehFav ? "Remover dos favoritos" : "Salvar nos favoritos"}" aria-label="Favoritar ${s.nome}">★</button>
       <div class="nome">${s.nome}</div>
       <div class="valor">${prefixo}${fmt(ult[1], s.casas)}${sufixo}</div>
       <div class="meta">${fmtData(ult[0], s.frequencia)} · ${s.frequencia}</div>
@@ -164,6 +448,213 @@
     </article>`;
   }
 
+  function renderizarCartoes() {
+    const visiveis = seriesGlobais.filter((s) => s.id !== "ipcamensal");
+    const favSeries = visiveis.filter((s) => favoritos.includes(s.id));
+    const outrasSeries = visiveis.filter((s) => !favoritos.includes(s.id));
+
+    const blocoFav = document.getElementById("bloco-favoritos");
+    const tituloTodos = document.getElementById("titulo-todos");
+
+    if (favSeries.length > 0) {
+      blocoFav.style.display = "block";
+      tituloTodos.style.display = "flex";
+      document.getElementById("cartoes-favoritos").innerHTML = favSeries.map(cartaoHTML).join("");
+      document.getElementById("cartoes").innerHTML = outrasSeries.map(cartaoHTML).join("");
+    } else {
+      blocoFav.style.display = "none";
+      tituloTodos.style.display = "none";
+      document.getElementById("cartoes").innerHTML = visiveis.map(cartaoHTML).join("");
+    }
+  }
+
+  document.getElementById("aba-painel").addEventListener("click", (e) => {
+    const btnFav = e.target.closest("[data-fav]");
+    if (btnFav) alternarFavorito(btnFav.dataset.fav);
+  });
+
+  /* SIMULADOR SELIC / CDI / IPCA */
+  function atualizarSimulador() {
+    const selicAnual = obterUltimoValor("selic") ?? 13.75;
+    const ipcaAnual = obterUltimoValor("ipca12m") ?? 4.50;
+    const inicial = Math.max(0, Number(document.getElementById("sim-inicial").value) || 0);
+    const mensal = Math.max(0, Number(document.getElementById("sim-mensal").value) || 0);
+    const meses = Math.min(360, Math.max(1, Number(document.getElementById("sim-meses").value) || 1));
+    const selectCdi = document.getElementById("sim-pct-cdi");
+    const pctCdi = Number(selectCdi.value) / 100;
+    const isentoIR = selectCdi.value === "90" || selectCdi.value === "85";
+
+    const taxaAnualEfetiva = (selicAnual / 100) * pctCdi;
+    const taxaMensal = Math.pow(1 + taxaAnualEfetiva, 1 / 12) - 1;
+    const infMensal = Math.pow(1 + ipcaAnual / 100, 1 / 12) - 1;
+
+    let saldoBruto = inicial;
+    let totalInvestido = inicial;
+    for (let i = 0; i < meses; i++) {
+      saldoBruto = saldoBruto * (1 + taxaMensal) + mensal;
+      totalInvestido += mensal;
+    }
+
+    const lucroBruto = Math.max(0, saldoBruto - totalInvestido);
+    let aliquotaIR = 0;
+    if (!isentoIR) {
+      const dias = meses * 30;
+      if (dias <= 180) aliquotaIR = 0.225;
+      else if (dias <= 360) aliquotaIR = 0.20;
+      else if (dias <= 720) aliquotaIR = 0.175;
+      else aliquotaIR = 0.15;
+    }
+
+    const imposto = lucroBruto * aliquotaIR;
+    const saldoLiquido = saldoBruto - imposto;
+    const fatorInflacao = Math.pow(1 + infMensal, meses);
+    const poderCompraReal = saldoLiquido / fatorInflacao;
+
+    document.getElementById("sim-resultado").innerHTML = `
+      <div class="res-item">
+        <div class="r-lbl">Total Investido</div>
+        <div class="r-val">R$ ${fmt(totalInvestido, 2)}</div>
+        <div class="r-sub">Taxa base Selic: ${fmt(selicAnual, 2)}% a.a.</div>
+      </div>
+      <div class="res-item">
+        <div class="r-lbl">Rendimento Líquido</div>
+        <div class="r-val" style="color:var(--baixa);">+ R$ ${fmt(saldoLiquido - totalInvestido, 2)}</div>
+        <div class="r-sub">${isentoIR ? "Isento de IR (LCI/LCA)" : `IR de ${fmt(aliquotaIR * 100, 1)}% (R$ ${fmt(imposto, 2)})`}</div>
+      </div>
+      <div class="res-item destaque">
+        <div class="r-lbl">Saldo Final Líquido</div>
+        <div class="r-val">R$ ${fmt(saldoLiquido, 2)}</div>
+        <div class="r-sub">Em ${meses} ${meses === 1 ? "mês" : "meses"}</div>
+      </div>
+      <div class="res-item">
+        <div class="r-lbl">Poder de Compra (descontado IPCA)</div>
+        <div class="r-val">R$ ${fmt(poderCompraReal, 2)}</div>
+        <div class="r-sub">IPCA 12m base: ${fmt(ipcaAnual, 2)}% a.a.</div>
+      </div>
+    `;
+  }
+
+  ["sim-inicial", "sim-mensal", "sim-meses", "sim-pct-cdi"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", atualizarSimulador);
+  });
+
+  /* CONVERSOR DE CÂMBIO E CRIPTO */
+  function atualizarConversor() {
+    const valor = Math.max(0, Number(document.getElementById("conv-valor").value) || 0);
+    const origem = document.getElementById("conv-origem").value;
+
+    const cotUSD = obterUltimoValor("dolar") || 5.50;
+    const cotBTC = obterUltimoValor("bitcoin") || 350000;
+    const cotETH = obterUltimoValor("ethereum") || 15000;
+
+    const taxasEmBRL = { BRL: 1, USD: cotUSD, BTC: cotBTC, ETH: cotETH };
+    const valorEmBRL = valor * taxasEmBRL[origem];
+
+    const emUSD = valorEmBRL / cotUSD;
+    const emBTC = valorEmBRL / cotBTC;
+    const emETH = valorEmBRL / cotETH;
+
+    document.getElementById("conv-resultado").innerHTML = `
+      <div class="res-item ${origem === "BRL" ? "destaque" : ""}">
+        <div class="r-lbl">Real Brasileiro (BRL)</div>
+        <div class="r-val">R$ ${fmt(valorEmBRL, 2)}</div>
+        <div class="r-sub">Base de referência</div>
+      </div>
+      <div class="res-item ${origem === "USD" ? "destaque" : ""}">
+        <div class="r-lbl">Dólar PTAX (USD)</div>
+        <div class="r-val">US$ ${fmt(emUSD, 2)}</div>
+        <div class="r-sub">1 USD = R$ ${fmt(cotUSD, 4)}</div>
+      </div>
+      <div class="res-item ${origem === "BTC" ? "destaque" : ""}">
+        <div class="r-lbl">Bitcoin (BTC)</div>
+        <div class="r-val">${emBTC.toLocaleString("pt-BR", { minimumFractionDigits: 6, maximumFractionDigits: 6 })} BTC</div>
+        <div class="r-sub">1 BTC = R$ ${fmt(cotBTC, 2)}</div>
+      </div>
+      <div class="res-item ${origem === "ETH" ? "destaque" : ""}">
+        <div class="r-lbl">Ethereum (ETH)</div>
+        <div class="r-val">${emETH.toLocaleString("pt-BR", { minimumFractionDigits: 5, maximumFractionDigits: 5 })} ETH</div>
+        <div class="r-sub">1 ETH = R$ ${fmt(cotETH, 2)}</div>
+      </div>
+    `;
+  }
+
+  ["conv-valor", "conv-origem"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", atualizarConversor);
+  });
+
+  /* ALERTAS DE META */
+  function popularSelectAlertas() {
+    const sel = document.getElementById("alerta-serie");
+    sel.innerHTML = seriesGlobais.map((s) => {
+      const ult = s.pontos[s.pontos.length - 1][1];
+      return `<option value="${s.id}">${s.nome} (Atual: ${fmt(ult, s.casas)})</option>`;
+    }).join("");
+  }
+
+  function renderizarAlertas() {
+    const lista = document.getElementById("lista-alertas");
+    const banner = document.getElementById("banner-metas");
+    const badge = document.getElementById("badge-alertas");
+
+    if (!alertas.length) {
+      lista.innerHTML = `<li class="item-alerta" style="color:var(--suave); font-size:14px;">Nenhum alerta configurado. Adicione uma meta acima para acompanhar.</li>`;
+      banner.style.display = "none";
+      badge.classList.remove("visivel");
+      return;
+    }
+
+    let atingidos = [];
+    lista.innerHTML = alertas.map((al, idx) => {
+      const s = seriesGlobais.find((x) => x.id === al.serieId);
+      if (!s) return "";
+      const atual = s.pontos[s.pontos.length - 1][1];
+      const bateu = al.condicao === "maior" ? atual >= al.alvo : atual <= al.alvo;
+      if (bateu) atingidos.push(`${s.nome} (${fmt(atual, s.casas)} ${al.condicao === "maior" ? "≥" : "≤"} ${fmt(al.alvo, s.casas)})`);
+
+      return `<li class="item-alerta ${bateu ? "atingido" : ""}">
+        <div>
+          <strong>${s.nome}</strong>: ${al.condicao === "maior" ? "≥" : "≤"} <strong>${fmt(al.alvo, s.casas)}</strong>
+          <div style="font-size:12px; color:var(--suave); margin-top:2px;">Valor atual: ${fmt(atual, s.casas)} ${s.unidade}</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="tag-status">${bateu ? "Meta Atingida!" : "Monitorando"}</span>
+          <button type="button" class="btn-remover" data-del-alerta="${idx}">Excluir</button>
+        </div>
+      </li>`;
+    }).join("");
+
+    if (atingidos.length > 0) {
+      badge.textContent = atingidos.length;
+      badge.classList.add("visivel");
+      banner.innerHTML = `<strong>Alerta de Meta Atingida:</strong> ${atingidos.join(" · ")}`;
+      banner.style.display = "block";
+    } else {
+      badge.classList.remove("visivel");
+      banner.style.display = "none";
+    }
+  }
+
+  document.getElementById("btn-add-alerta").addEventListener("click", () => {
+    const serieId = document.getElementById("alerta-serie").value;
+    const condicao = document.getElementById("alerta-condicao").value;
+    const alvo = Number(document.getElementById("alerta-alvo").value);
+    if (!serieId || Number.isNaN(alvo) || document.getElementById("alerta-alvo").value === "") return;
+
+    alertas.push({ serieId, condicao, alvo });
+    localStorage.setItem(STORAGE_ALERTAS, JSON.stringify(alertas));
+    document.getElementById("alerta-alvo").value = "";
+    renderizarAlertas();
+  });
+
+  document.getElementById("lista-alertas").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-del-alerta]");
+    if (!btn) return;
+    alertas.splice(Number(btn.dataset.delAlerta), 1);
+    localStorage.setItem(STORAGE_ALERTAS, JSON.stringify(alertas));
+    renderizarAlertas();
+  });
+
+  /* GRÁFICOS CHART.JS */
   const graficos = [];
 
   function desenhar(series) {
@@ -244,7 +735,7 @@
   fetch("data/indicadores.json?v=" + Date.now())
     .then((r) => { if (!r.ok) throw new Error("sem dados"); return r.json(); })
     .then((dados) => {
-      const series = dados.series.filter((s) => s.pontos && s.pontos.length);
+      seriesGlobais = dados.series.filter((s) => s.pontos && s.pontos.length);
       const quando = new Date(dados.atualizado_em);
       document.getElementById("atualizado").textContent =
         "Atualizado em " + quando.toLocaleString("pt-BR", { dateStyle: "long", timeStyle: "short", timeZone: "America/Sao_Paulo" }) +
@@ -254,9 +745,14 @@
         aviso.textContent = "Na última atualização não foi possível buscar: " + dados.falhas.join(", ") + ". Os valores exibidos são os mais recentes disponíveis.";
         aviso.style.display = "block";
       }
-      document.getElementById("cartoes").innerHTML = series.filter((s) => s.id !== "ipcamensal").map(cartao).join("");
-      desenhar(series);
+
+      renderizarCartoes();
+      desenhar(seriesGlobais);
       aplicarPeriodo(5);
+      atualizarSimulador();
+      atualizarConversor();
+      popularSelectAlertas();
+      renderizarAlertas();
     })
     .catch(() => {
       document.getElementById("atualizado").textContent = "Os dados ainda estão sendo preparados. A primeira atualização leva alguns minutos; recarregue a página em seguida.";
