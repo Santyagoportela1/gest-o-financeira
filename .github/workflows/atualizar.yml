@@ -140,7 +140,7 @@ def requisitar_json(url, headers=None, tentativas=3):
 
 def buscar_bcb(codigo):
     hoje = datetime.now(timezone.utc)
-    inicio = hoje - timedelta(days=3652)  # ~10 anos
+    inicio = hoje - timedelta(days=3652)
     dt_ini = inicio.strftime("%d/%m/%Y")
     dt_fim = hoje.strftime("%d/%m/%Y")
     url = (
