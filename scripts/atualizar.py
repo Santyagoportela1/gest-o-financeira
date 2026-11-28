@@ -54,6 +54,42 @@ SERIES_BCB = [
         "frequencia": "trimestre móvel",
         "casas": 1,
     },
+    {
+        "id": "reservas",
+        "codigo": 13621,
+        "nome": "Reservas Internacionais (US$ milhões)",
+        "unidade": "US$",
+        "fonte": "Banco Central do Brasil (SGS 13621)",
+        "frequencia": "diária",
+        "casas": 0,
+    },
+    {
+        "id": "pib12m",
+        "codigo": 4382,
+        "nome": "PIB acumulado 12m (R$ milhões)",
+        "unidade": "R$",
+        "fonte": "Banco Central do Brasil (SGS 4382)",
+        "frequencia": "mensal",
+        "casas": 0,
+    },
+    {
+        "id": "pib_var",
+        "codigo": 7326,
+        "nome": "PIB (variação real anual)",
+        "unidade": "%",
+        "fonte": "IBGE / BCB (SGS 7326)",
+        "frequencia": "anual",
+        "casas": 2,
+    },
+    {
+        "id": "pib_per_capita",
+        "codigo": 21774,
+        "nome": "PIB per capita (R$ correntes)",
+        "unidade": "R$",
+        "fonte": "IBGE / BCB (SGS 21774)",
+        "frequencia": "anual",
+        "casas": 2,
+    },
 ]
 
 ATIVOS_COINGECKO = [
@@ -104,7 +140,7 @@ def requisitar_json(url, headers=None, tentativas=3):
 
 def buscar_bcb(codigo):
     hoje = datetime.now(timezone.utc)
-    inicio = hoje - timedelta(days=3652)  # ~10 anos
+    inicio = hoje - timedelta(days=3652)
     dt_ini = inicio.strftime("%d/%m/%Y")
     dt_fim = hoje.strftime("%d/%m/%Y")
     url = (
@@ -168,7 +204,7 @@ def main():
 
     for idx, cfg in enumerate(ATIVOS_COINGECKO):
         if idx > 0:
-            time.sleep(3)  # Evita limite de requisições por minuto
+            time.sleep(3)
         serie = {k: v for k, v in cfg.items() if k != "coin_id"}
         try:
             pontos = buscar_coingecko(cfg["coin_id"])
