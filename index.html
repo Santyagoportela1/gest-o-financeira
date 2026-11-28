@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel de Indicadores Econômicos — Cultura Econômica</title>
-<meta name="description" content="Selic, IPCA, dólar, desemprego e criptoativos atualizados diariamente com dados do Banco Central, IBGE e CoinGecko.">
+<meta name="description" content="Selic, IPCA, dólar, desemprego, PIB, reservas e criptoativos atualizados diariamente com dados do Banco Central, IBGE e CoinGecko.">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
 <style>
@@ -36,7 +36,7 @@
   .sub { font-family: system-ui, sans-serif; color: var(--suave); font-size: 14px; margin: 0 0 8px; }
   main { max-width: 1180px; margin: 0 auto; padding: 24px; }
   .cartoes {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;
     margin-bottom: 28px;
   }
   .cartao {
@@ -44,7 +44,7 @@
     padding: 16px 18px;
   }
   .cartao .nome { font-family: system-ui, sans-serif; font-size: 13px; color: var(--suave); }
-  .cartao .valor { font-size: 30px; font-weight: 700; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .cartao .valor { font-size: 28px; font-weight: 700; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
   .cartao .valor small { font-size: 15px; font-weight: 400; color: var(--suave); margin-left: 3px; }
   .cartao .meta { font-family: system-ui, sans-serif; font-size: 12px; color: var(--suave); }
   .var { font-family: system-ui, sans-serif; font-size: 13px; font-weight: 600; margin-top: 6px; }
@@ -107,10 +107,11 @@
 (function () {
   const COR = "#0f5c4d";
   const fmt = (v, casas) => v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
-  const fmtData = (iso, mensal) => {
+  const fmtData = (iso, freq) => {
     const [a, m, d] = iso.split("-").map(Number);
+    if (freq === "anual") return String(a);
     const dt = new Date(a, m - 1, d);
-    return mensal
+    return freq !== "diária"
       ? dt.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })
       : dt.toLocaleDateString("pt-BR");
   };
@@ -130,7 +131,6 @@
   function cartao(s) {
     const p = s.pontos;
     const ult = p[p.length - 1];
-    const mensal = s.frequencia !== "diária";
     const moeda = isMoeda(s.unidade);
     const prefixo = moeda ? `${s.unidade} ` : "";
     const sufixo = moeda ? "" : `<small>${s.unidade}</small>`;
@@ -138,11 +138,14 @@
     let variacao = "";
     if (ref && ref[0] !== ult[0]) {
       const dif = ult[1] - ref[1];
-      const ehCripto = s.categoria === "cripto" || (s.fonte && s.fonte.toLowerCase().includes("coingecko"));
+      const ehPositivoBom =
+        s.categoria === "cripto" ||
+        (s.fonte && s.fonte.toLowerCase().includes("coingecko")) ||
+        ["reservas", "pib12m", "pib_var", "pib_per_capita"].includes(s.id);
       let classe = "igual";
       if (Math.abs(dif) >= 1e-9) {
-        if (ehCripto) {
-          classe = dif > 0 ? "baixa" : "alta"; // Verde para valorização em cripto
+        if (ehPositivoBom) {
+          classe = dif > 0 ? "baixa" : "alta";
         } else {
           classe = dif > 0 ? "alta" : "baixa";
         }
@@ -156,7 +159,7 @@
     return `<article class="cartao">
       <div class="nome">${s.nome}</div>
       <div class="valor">${prefixo}${fmt(ult[1], s.casas)}${sufixo}</div>
-      <div class="meta">${fmtData(ult[0], mensal)} · ${s.frequencia}</div>
+      <div class="meta">${fmtData(ult[0], s.frequencia)} · ${s.frequencia}</div>
       ${variacao}
     </article>`;
   }
@@ -172,7 +175,7 @@
       painel.className = "painel";
       painel.innerHTML = `<h2>${s.nome}</h2><p class="fonte">${s.unidade} · Fonte: ${s.fonte}</p><div class="area"><canvas></canvas></div>`;
       area.appendChild(painel);
-      const barras = s.id === "ipcamensal";
+      const barras = s.id === "ipcamensal" || s.id === "pib_var";
       const moeda = isMoeda(s.unidade);
       const ctx = painel.querySelector("canvas");
       const chart = new Chart(ctx, {
@@ -181,9 +184,9 @@
           datasets: [{
             data: s.pontos.map(([x, y]) => ({ x, y })),
             borderColor: COR,
-            backgroundColor: barras ? s.pontos.map(([, y]) => y < 0 ? "#1d6b3a" : COR) : "rgba(15,92,77,.08)",
+            backgroundColor: barras ? s.pontos.map(([, y]) => y < 0 ? "#b3361d" : COR) : "rgba(15,92,77,.08)",
             borderWidth: barras ? 0 : 2,
-            pointRadius: 0,
+            pointRadius: s.frequencia === "anual" ? 3 : 0,
             fill: !barras,
             stepped: s.id === "selic" ? "before" : false,
             tension: 0,
@@ -196,14 +199,21 @@
             legend: { display: false },
             tooltip: {
               callbacks: {
-                title: (items) => fmtData(items[0].raw.x, s.frequencia !== "diária"),
+                title: (items) => fmtData(items[0].raw.x, s.frequencia),
                 label: (item) => (moeda ? `${s.unidade} ` : "") + fmt(item.raw.y, s.casas) + (moeda ? "" : " " + s.unidade),
               },
             },
           },
           scales: {
             x: { type: "time", time: { tooltipFormat: "dd/MM/yyyy" }, grid: { display: false }, ticks: { maxTicksLimit: 7 } },
-            y: { grid: { color: "#eeebe3" }, ticks: { callback: (v) => fmt(v, moeda ? 2 : 1) } },
+            y: {
+              grid: { color: "#eeebe3" },
+              ticks: {
+                callback: (v) => Math.abs(v) >= 10000
+                  ? v.toLocaleString("pt-BR", { notation: "compact", maximumFractionDigits: 1 })
+                  : fmt(v, moeda ? 2 : 1)
+              }
+            },
           },
         },
       });
@@ -218,8 +228,8 @@
       const filtrados = serie.pontos.filter(([x]) => x >= min);
       const base = filtrados.length ? filtrados : serie.pontos;
       chart.data.datasets[0].data = base.map(([x, y]) => ({ x, y }));
-      if (serie.id === "ipcamensal") {
-        chart.data.datasets[0].backgroundColor = chart.data.datasets[0].data.map((p) => p.y < 0 ? "#1d6b3a" : COR);
+      if (serie.id === "ipcamensal" || serie.id === "pib_var") {
+        chart.data.datasets[0].backgroundColor = chart.data.datasets[0].data.map((p) => p.y < 0 ? "#b3361d" : COR);
       }
       chart.update();
     }
