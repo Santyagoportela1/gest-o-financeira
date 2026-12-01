@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f5c4d">
-<title>Cultura Econômica — Indicadores & Ferramentas</title>
-<meta name="description" content="Selic, IPCA, dólar, PIB, reservas, criptoativos, simulador de investimentos e conversor de moedas.">
+<title>Cultura Econômica — Indicadores & Carteira Real</title>
+<meta name="description" content="Selic, IPCA, dólar, PIB, reservas, criptoativos, simulador multiativos Brasil e Exterior com IR real e conversor.">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
 <style>
@@ -31,9 +31,6 @@
     max-width: 1180px; margin: 0 auto; padding: 28px 20px 14px;
     border-bottom: 3px solid var(--tinta);
   }
-  .topo-flex {
-    display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap;
-  }
   .rotulo {
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--destaque);
@@ -42,7 +39,6 @@
   h1 { font-size: clamp(26px, 4vw, 42px); margin: 4px 0 6px; line-height: 1.1; }
   .sub { font-family: system-ui, sans-serif; color: var(--suave); font-size: 13px; margin: 0; }
 
-  /* Navegação de Abas (Topo no Desktop, Barra Inferior no Mobile) */
   .nav-app {
     max-width: 1180px; margin: 0 auto; padding: 14px 20px 0;
     display: flex; gap: 8px; flex-wrap: wrap;
@@ -52,7 +48,6 @@
     font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px;
     border: 1px solid var(--linha); background: var(--papel); color: var(--tinta);
     cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-    transition: all .15s ease;
   }
   .nav-btn.ativo {
     background: var(--destaque); color: #fff; border-color: var(--destaque);
@@ -140,34 +135,33 @@
   .painel .fonte { font-family: system-ui, sans-serif; font-size: 12px; color: var(--suave); margin: 0 0 10px; }
   .painel .area { position: relative; height: 250px; }
 
-  /* Ferramentas Interativas (Simulador, Conversor, Alertas) */
   .ferramenta-box {
     background: var(--papel); border: 1px solid var(--linha); border-top: 4px solid var(--destaque);
-    padding: 22px; font-family: system-ui, -apple-system, sans-serif;
+    padding: 22px; font-family: system-ui, -apple-system, sans-serif; margin-bottom: 18px;
   }
   .ferramenta-box h2 {
     font-family: Georgia, serif; font-size: 24px; margin: 0 0 6px;
   }
   .ferramenta-box p.desc {
-    color: var(--suave); font-size: 14px; margin: 0 0 20px;
+    color: var(--suave); font-size: 14px; margin: 0 0 18px;
   }
   .form-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;
-    margin-bottom: 20px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px;
+    margin-bottom: 16px;
   }
   .campo label {
-    display: block; font-size: 12px; font-weight: 700; text-transform: uppercase;
-    letter-spacing: .05em; color: var(--suave); margin-bottom: 6px;
+    display: block; font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .05em; color: var(--suave); margin-bottom: 5px;
   }
   .campo input, .campo select {
-    width: 100%; padding: 10px 12px; font-size: 15px; font-family: inherit;
+    width: 100%; padding: 9px 11px; font-size: 14px; font-family: inherit;
     border: 1px solid #c9c5ba; background: #fcfbf8; color: var(--tinta);
   }
   .campo input:focus, .campo select:focus {
     outline: 2px solid var(--destaque); border-color: var(--destaque);
   }
   .btn-acao {
-    background: var(--destaque); color: #fff; border: none; padding: 11px 18px;
+    background: var(--destaque); color: #fff; border: none; padding: 10px 16px;
     font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
   }
   .btn-acao:hover { opacity: .92; }
@@ -180,9 +174,27 @@
     background: var(--bg); padding: 14px; border-left: 3px solid var(--destaque);
   }
   .res-item.destaque { background: var(--destaque-claro); }
+  .res-item.alerta-ir { border-left-color: var(--alta); }
   .res-item .r-lbl { font-size: 12px; color: var(--suave); }
-  .res-item .r-val { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .res-item .r-val { font-size: 21px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
   .res-item .r-sub { font-size: 12px; color: var(--suave); margin-top: 3px; }
+
+  .tabela-wrap { overflow-x: auto; margin-top: 16px; }
+  table.carteira-tab {
+    width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;
+  }
+  table.carteira-tab th {
+    background: var(--bg); padding: 10px; border-bottom: 2px solid var(--linha);
+    font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave);
+  }
+  table.carteira-tab td {
+    padding: 10px; border-bottom: 1px solid var(--linha); font-variant-numeric: tabular-nums;
+  }
+  .tag-pais {
+    display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 6px;
+    text-transform: uppercase; background: #e2dfd6; color: var(--tinta);
+  }
+  .tag-pais.ext { background: #dce8f5; color: #154375; }
 
   .lista-alertas {
     list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 10px;
@@ -216,18 +228,14 @@
 </head>
 <body>
 <header>
-  <div class="topo-flex">
-    <div>
-      <div class="rotulo">Cultura Econômica</div>
-      <h1>Painel de Indicadores</h1>
-    </div>
-  </div>
+  <div class="rotulo">Cultura Econômica</div>
+  <h1>Painel de Indicadores</h1>
   <p class="sub" id="atualizado">Carregando dados…</p>
 </header>
 
 <nav class="nav-app" id="nav-app" aria-label="Navegação principal">
   <button class="nav-btn ativo" data-aba="painel">📊 Painel</button>
-  <button class="nav-btn" data-aba="simulador">💰 Simulador</button>
+  <button class="nav-btn" data-aba="simulador">💼 Carteira & IR</button>
   <button class="nav-btn" data-aba="conversor">💱 Conversor</button>
   <button class="nav-btn" data-aba="alertas">🔔 Alertas <span class="badge-alerta" id="badge-alertas">0</span></button>
 </nav>
@@ -257,37 +265,91 @@
     <section class="graficos" id="graficos"></section>
   </section>
 
-  <!-- ABA 2: SIMULADOR SELIC / CDI / INFLAÇÃO -->
+  <!-- ABA 2: CARTEIRA MULTIATIVOS (BRASIL + EXTERIOR) COM IR REAL E SOMA REAL -->
   <section class="secao-aba" id="aba-simulador">
     <div class="ferramenta-box">
-      <h2>Simulador de Rendimento & Poder de Compra</h2>
-      <p class="desc">Simula rendimentos utilizando a taxa Selic e o IPCA acumulados em 12 meses carregados diretamente do Banco Central.</p>
+      <h2>Simulador Consolidado (Brasil & Exterior)</h2>
+      <p class="desc">Adicione diferentes investimentos nacionais e internacionais. O sistema converte ativos em Dólar pela PTAX atual, aplica o Imposto de Renda específico de cada classe e calcula a soma líquida e o ganho real acima do IPCA.</p>
 
       <div class="form-grid">
         <div class="campo">
-          <label for="sim-inicial">Aporte Inicial (R$)</label>
-          <input type="number" id="sim-inicial" value="1000" min="0" step="100">
+          <label for="sim-meses">Horizonte da Simulação (meses)</label>
+          <input type="number" id="sim-meses" value="24" min="1" max="360">
         </div>
         <div class="campo">
-          <label for="sim-mensal">Aporte Mensal (R$)</label>
-          <input type="number" id="sim-mensal" value="200" min="0" step="50">
+          <label for="sim-dolar-proj">Variação anual do Dólar (% a.a.)</label>
+          <input type="number" id="sim-dolar-proj" value="0" step="0.5" title="0% mantém o Dólar PTAX atual; positivo simula valorização do USD">
+        </div>
+      </div>
+
+      <hr style="border:0; border-top:1px solid var(--linha); margin:16px 0;">
+
+      <div class="titulo-bloco">+ Adicionar Investimento à Carteira</div>
+      <div class="form-grid">
+        <div class="campo">
+          <label for="inv-preset">Classe / Tipo de Investimento</label>
+          <select id="inv-preset">
+            <option value="tesouro_selic">🇧🇷 Tesouro Selic / CDB 100% CDI (IR Regressivo)</option>
+            <option value="cdb_110">🇧🇷 CDB Promocional 110% CDI (IR Regressivo)</option>
+            <option value="lci_lca">🇧🇷 LCI / LCA / CRI / CRA 90% CDI (Isento IR)</option>
+            <option value="tesouro_ipca">🇧🇷 Tesouro IPCA+ 6,5% a.a. (IR Regressivo)</option>
+            <option value="fii_br">🇧🇷 Fundos Imobiliários — FIIs (Dividendos Isentos)</option>
+            <option value="acoes_br">🇧🇷 Ações / ETFs Brasil (15% Ganho Capital)</option>
+            <option value="sp500_usd">🇺🇸 S&P 500 / ETFs EUA em USD (15% Lei 14.754)</option>
+            <option value="treasury_usd">🇺🇸 Renda Fixa EUA / Treasury em USD (15% Lei 14.754)</option>
+            <option value="cripto_brl">🌐 Criptoativos BTC / ETH (15% Ganho Capital)</option>
+            <option value="custom_brl">✏️ Personalizado em Reais (BRL)</option>
+            <option value="custom_usd">✏️ Personalizado em Dólar (USD)</option>
+          </select>
         </div>
         <div class="campo">
-          <label for="sim-meses">Prazo (meses)</label>
-          <input type="number" id="sim-meses" value="12" min="1" max="360">
+          <label for="inv-nome">Nome do Ativo</label>
+          <input type="text" id="inv-nome" value="Tesouro Selic / CDB 100%">
         </div>
         <div class="campo">
-          <label for="sim-pct-cdi">Percentual do CDI / Selic (%)</label>
-          <select id="sim-pct-cdi">
-            <option value="100" selected>100% da Selic / CDI (Tesouro Selic / CDB)</option>
-            <option value="110">110% do CDI (CDB Promocional)</option>
-            <option value="90">90% do CDI (Isento IR — LCI / LCA)</option>
-            <option value="85">85% do CDI (Isento IR — LCI / LCA)</option>
+          <label for="inv-inicial">Aporte Inicial (<span id="lbl-moeda-ini">R$</span>)</label>
+          <input type="number" id="inv-inicial" value="5000" min="0" step="100">
+        </div>
+        <div class="campo">
+          <label for="inv-mensal">Aporte Mensal (<span id="lbl-moeda-men">R$</span>)</label>
+          <input type="number" id="inv-mensal" value="300" min="0" step="50">
+        </div>
+        <div class="campo">
+          <label for="inv-taxa">Rentabilidade Esperada (% a.a.)</label>
+          <input type="number" id="inv-taxa" value="13.75" step="0.1">
+        </div>
+        <div class="campo">
+          <label for="inv-ir-tipo">Regra Tributária (IR)</label>
+          <select id="inv-ir-tipo">
+            <option value="regressivo">Tabela Regressiva RF (22,5% a 15%)</option>
+            <option value="isento">Isento de IR (0%)</option>
+            <option value="rv_15">Renda Variável / Cripto (15% s/ lucro)</option>
+            <option value="fii_misto">FIIs (Dividendos isentos + 20% ganho)</option>
+            <option value="exterior_15">Exterior — Lei 14.754 (15% s/ lucro)</option>
           </select>
         </div>
       </div>
 
-      <div class="res-grid" id="sim-resultado"></div>
+      <button type="button" class="btn-acao" id="btn-add-inv">+ Incluir na Carteira</button>
+
+      <div class="tabela-wrap">
+        <table class="carteira-tab" id="tabela-carteira">
+          <thead>
+            <tr>
+              <th>Ativo / Mercado</th>
+              <th>Aportes (BRL)</th>
+              <th>Saldo Bruto (BRL)</th>
+              <th>Imposto de Renda</th>
+              <th>Líquido (BRL)</th>
+              <th>Ganho Real (-IPCA)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbody-carteira"></tbody>
+        </table>
+      </div>
+
+      <div class="res-grid" id="sim-resultado" style="margin-top:18px;"></div>
     </div>
   </section>
 
@@ -351,7 +413,7 @@
 
 <footer>
   Dados do Sistema Gerenciador de Séries Temporais (SGS) do Banco Central do Brasil (inclui séries do IBGE) e cotações de criptoativos via <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer">CoinGecko</a> (Powered by CoinGecko).
-  Preferências e alertas salvos localmente neste navegador. <a href="data/indicadores.json">Baixar os dados (JSON)</a>.
+  Carteira, preferências e alertas salvos localmente neste navegador. <a href="data/indicadores.json">Baixar os dados (JSON)</a>.
 </footer>
 
 <script>
@@ -359,10 +421,12 @@
   const COR = "#0f5c4d";
   const STORAGE_FAV = "ce_favoritos_v1";
   const STORAGE_ALERTAS = "ce_alertas_v1";
+  const STORAGE_CARTEIRA = "ce_carteira_v1";
 
   let seriesGlobais = [];
   let favoritos = JSON.parse(localStorage.getItem(STORAGE_FAV) || "[]");
   let alertas = JSON.parse(localStorage.getItem(STORAGE_ALERTAS) || "[]");
+  let carteira = JSON.parse(localStorage.getItem(STORAGE_CARTEIRA) || "null");
 
   const fmt = (v, casas) => v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
   const fmtData = (iso, freq) => {
@@ -473,69 +537,193 @@
     if (btnFav) alternarFavorito(btnFav.dataset.fav);
   });
 
-  /* SIMULADOR SELIC / CDI / IPCA */
-  function atualizarSimulador() {
-    const selicAnual = obterUltimoValor("selic") ?? 13.75;
-    const ipcaAnual = obterUltimoValor("ipca12m") ?? 4.50;
-    const inicial = Math.max(0, Number(document.getElementById("sim-inicial").value) || 0);
-    const mensal = Math.max(0, Number(document.getElementById("sim-mensal").value) || 0);
-    const meses = Math.min(360, Math.max(1, Number(document.getElementById("sim-meses").value) || 1));
-    const selectCdi = document.getElementById("sim-pct-cdi");
-    const pctCdi = Number(selectCdi.value) / 100;
-    const isentoIR = selectCdi.value === "90" || selectCdi.value === "85";
+  /* CARTEIRA MULTIATIVOS (BRASIL + EXTERIOR) COM IR REAL */
+  function obterPresets() {
+    const selic = obterUltimoValor("selic") ?? 13.75;
+    const ipca = obterUltimoValor("ipca12m") ?? 4.50;
+    const ipcaMaisJuro = Number((((1 + ipca / 100) * 1.065 - 1) * 100).toFixed(2));
+    return {
+      tesouro_selic: { nome: "Tesouro Selic / CDB 100%", moeda: "BRL", taxa: selic, ir: "regressivo" },
+      cdb_110: { nome: "CDB 110% CDI", moeda: "BRL", taxa: Number((selic * 1.1).toFixed(2)), ir: "regressivo" },
+      lci_lca: { nome: "LCI / LCA 90% CDI", moeda: "BRL", taxa: Number((selic * 0.9).toFixed(2)), ir: "isento" },
+      tesouro_ipca: { nome: "Tesouro IPCA+ 6,5%", moeda: "BRL", taxa: ipcaMaisJuro, ir: "regressivo" },
+      fii_br: { nome: "Fundos Imobiliários (FIIs)", moeda: "BRL", taxa: 11.5, ir: "fii_misto" },
+      acoes_br: { nome: "Ações / ETFs Brasil", moeda: "BRL", taxa: 12.0, ir: "rv_15" },
+      sp500_usd: { nome: "S&P 500 / ETFs EUA (USD)", moeda: "USD", taxa: 10.0, ir: "exterior_15" },
+      treasury_usd: { nome: "Treasury / Renda Fixa EUA (USD)", moeda: "USD", taxa: 4.5, ir: "exterior_15" },
+      cripto_brl: { nome: "Bitcoin / Ethereum", moeda: "BRL", taxa: 18.0, ir: "rv_15" },
+      custom_brl: { nome: "Ativo Personalizado (BRL)", moeda: "BRL", taxa: 10.0, ir: "regressivo" },
+      custom_usd: { nome: "Ativo Internacional (USD)", moeda: "USD", taxa: 8.0, ir: "exterior_15" },
+    };
+  }
 
-    const taxaAnualEfetiva = (selicAnual / 100) * pctCdi;
-    const taxaMensal = Math.pow(1 + taxaAnualEfetiva, 1 / 12) - 1;
-    const infMensal = Math.pow(1 + ipcaAnual / 100, 1 / 12) - 1;
+  function atualizarCamposPreset() {
+    const presets = obterPresets();
+    const chave = document.getElementById("inv-preset").value;
+    const cfg = presets[chave];
+    if (!cfg) return;
+    document.getElementById("inv-nome").value = cfg.nome;
+    document.getElementById("inv-taxa").value = cfg.taxa;
+    document.getElementById("inv-ir-tipo").value = cfg.ir;
+    const simb = cfg.moeda === "USD" ? "US$" : "R$";
+    document.getElementById("lbl-moeda-ini").textContent = simb;
+    document.getElementById("lbl-moeda-men").textContent = simb;
+  }
 
-    let saldoBruto = inicial;
-    let totalInvestido = inicial;
-    for (let i = 0; i < meses; i++) {
-      saldoBruto = saldoBruto * (1 + taxaMensal) + mensal;
-      totalInvestido += mensal;
+  document.getElementById("inv-preset").addEventListener("change", atualizarCamposPreset);
+
+  function inicializarCarteiraPadrao() {
+    if (!Array.isArray(carteira) || carteira.length === 0) {
+      const selic = obterUltimoValor("selic") ?? 13.75;
+      carteira = [
+        { nome: "Tesouro Selic / CDB 100%", moeda: "BRL", inicial: 5000, mensal: 300, taxa: selic, ir: "regressivo" },
+        { nome: "S&P 500 / ETFs EUA (USD)", moeda: "USD", inicial: 1000, mensal: 100, taxa: 10.0, ir: "exterior_15" },
+      ];
+      localStorage.setItem(STORAGE_CARTEIRA, JSON.stringify(carteira));
     }
+  }
 
-    const lucroBruto = Math.max(0, saldoBruto - totalInvestido);
-    let aliquotaIR = 0;
-    if (!isentoIR) {
+  function calcularAliquotaIR(tipoIR, meses) {
+    if (tipoIR === "isento") return { aliq: 0, desc: "Isento (0%)" };
+    if (tipoIR === "regressivo") {
       const dias = meses * 30;
-      if (dias <= 180) aliquotaIR = 0.225;
-      else if (dias <= 360) aliquotaIR = 0.20;
-      else if (dias <= 720) aliquotaIR = 0.175;
-      else aliquotaIR = 0.15;
+      if (dias <= 180) return { aliq: 0.225, desc: "22,5% (Regressivo)" };
+      if (dias <= 360) return { aliq: 0.20, desc: "20,0% (Regressivo)" };
+      if (dias <= 720) return { aliq: 0.175, desc: "17,5% (Regressivo)" };
+      return { aliq: 0.15, desc: "15,0% (Regressivo)" };
+    }
+    if (tipoIR === "fii_misto") {
+      // Considera ~75% do retorno via dividendos isentos e 25% ganho de capital tributado a 20% => ~5% efetivo
+      return { aliq: 0.05, desc: "~5,0% (Div. Isentos)" };
+    }
+    if (tipoIR === "exterior_15") {
+      return { aliq: 0.15, desc: "15,0% (Lei 14.754)" };
+    }
+    return { aliq: 0.15, desc: "15,0% (Ganho Cap.)" };
+  }
+
+  function atualizarCarteira() {
+    const meses = Math.min(360, Math.max(1, Number(document.getElementById("sim-meses").value) || 12));
+    const varDolarAnual = (Number(document.getElementById("sim-dolar-proj").value) || 0) / 100;
+    const ipcaAnual = obterUltimoValor("ipca12m") ?? 4.50;
+    const cotDolarHoje = obterUltimoValor("dolar") || 5.50;
+
+    const infMensal = Math.pow(1 + ipcaAnual / 100, 1 / 12) - 1;
+    const dolarMensal = Math.pow(1 + varDolarAnual, 1 / 12) - 1;
+    const fatorInflacao = Math.pow(1 + infMensal, meses);
+
+    let somaInvestidoBRL = 0;
+    let somaBrutoBRL = 0;
+    let somaIRBRL = 0;
+    let somaLiquidoBRL = 0;
+    let somaRealBRL = 0;
+
+    const tbody = document.getElementById("tbody-carteira");
+    if (!carteira.length) {
+      tbody.innerHTML = `<tr><td colspan="7" style="color:var(--suave); text-align:center;">Nenhum ativo na carteira. Adicione um investimento acima.</td></tr>`;
+    } else {
+      tbody.innerHTML = carteira.map((item, idx) => {
+        const taxaMensal = Math.pow(1 + (item.taxa / 100), 1 / 12) - 1;
+        let saldoMoeda = item.inicial;
+        let investidoMoeda = item.inicial;
+        let investidoBRL = item.moeda === "USD" ? item.inicial * cotDolarHoje : item.inicial;
+
+        for (let m = 1; m <= meses; m++) {
+          saldoMoeda = saldoMoeda * (1 + taxaMensal) + item.mensal;
+          investidoMoeda += item.mensal;
+          if (item.moeda === "USD") {
+            const cotMes = cotDolarHoje * Math.pow(1 + dolarMensal, m);
+            investidoBRL += item.mensal * cotMes;
+          } else {
+            investidoBRL += item.mensal;
+          }
+        }
+
+        const cotFinal = item.moeda === "USD" ? cotDolarHoje * Math.pow(1 + dolarMensal, meses) : 1;
+        const brutoBRL = saldoMoeda * cotFinal;
+        const lucroBRL = Math.max(0, brutoBRL - investidoBRL);
+        const regraIR = calcularAliquotaIR(item.ir, meses);
+        const impostoBRL = lucroBRL * regraIR.aliq;
+        const liquidoBRL = brutoBRL - impostoBRL;
+        const realBRL = liquidoBRL / fatorInflacao;
+
+        somaInvestidoBRL += investidoBRL;
+        somaBrutoBRL += brutoBRL;
+        somaIRBRL += impostoBRL;
+        somaLiquidoBRL += liquidoBRL;
+        somaRealBRL += realBRL;
+
+        const tagMercado = item.moeda === "USD"
+          ? `<span class="tag-pais ext">EXT · USD</span>`
+          : `<span class="tag-pais">BR · BRL</span>`;
+
+        return `<tr>
+          <td>
+            ${tagMercado} <strong>${item.nome}</strong>
+            <div style="font-size:11px; color:var(--suave);">${fmt(item.taxa, 2)}% a.a. · IR: ${regraIR.desc}</div>
+          </td>
+          <td>R$ ${fmt(investidoBRL, 2)}</td>
+          <td>R$ ${fmt(brutoBRL, 2)}</td>
+          <td style="color:var(--alta);">- R$ ${fmt(impostoBRL, 2)}</td>
+          <td><strong>R$ ${fmt(liquidoBRL, 2)}</strong></td>
+          <td style="color:var(--baixa);"><strong>R$ ${fmt(realBRL, 2)}</strong></td>
+          <td><button type="button" class="btn-remover" data-del-inv="${idx}">Remover</button></td>
+        </tr>`;
+      }).join("");
     }
 
-    const imposto = lucroBruto * aliquotaIR;
-    const saldoLiquido = saldoBruto - imposto;
-    const fatorInflacao = Math.pow(1 + infMensal, meses);
-    const poderCompraReal = saldoLiquido / fatorInflacao;
+    const lucroLiquidoTotal = somaLiquidoBRL - somaInvestidoBRL;
+    const ganhoRealAcimaInflacao = somaRealBRL - somaInvestidoBRL;
 
     document.getElementById("sim-resultado").innerHTML = `
       <div class="res-item">
-        <div class="r-lbl">Total Investido</div>
-        <div class="r-val">R$ ${fmt(totalInvestido, 2)}</div>
-        <div class="r-sub">Taxa base Selic: ${fmt(selicAnual, 2)}% a.a.</div>
+        <div class="r-lbl">Total Aportado (em Reais)</div>
+        <div class="r-val">R$ ${fmt(somaInvestidoBRL, 2)}</div>
+        <div class="r-sub">PTAX base: R$ ${fmt(cotDolarHoje, 4)}</div>
       </div>
-      <div class="res-item">
-        <div class="r-lbl">Rendimento Líquido</div>
-        <div class="r-val" style="color:var(--baixa);">+ R$ ${fmt(saldoLiquido - totalInvestido, 2)}</div>
-        <div class="r-sub">${isentoIR ? "Isento de IR (LCI/LCA)" : `IR de ${fmt(aliquotaIR * 100, 1)}% (R$ ${fmt(imposto, 2)})`}</div>
+      <div class="res-item alerta-ir">
+        <div class="r-lbl">Imposto de Renda Estimado</div>
+        <div class="r-val" style="color:var(--alta);">- R$ ${fmt(somaIRBRL, 2)}</div>
+        <div class="r-sub">Bruto: R$ ${fmt(somaBrutoBRL, 2)}</div>
       </div>
       <div class="res-item destaque">
-        <div class="r-lbl">Saldo Final Líquido</div>
-        <div class="r-val">R$ ${fmt(saldoLiquido, 2)}</div>
-        <div class="r-sub">Em ${meses} ${meses === 1 ? "mês" : "meses"}</div>
+        <div class="r-lbl">Soma Líquida Total (Pós-IR)</div>
+        <div class="r-val">R$ ${fmt(somaLiquidoBRL, 2)}</div>
+        <div class="r-sub">Lucro líquido: + R$ ${fmt(lucroLiquidoTotal, 2)}</div>
       </div>
       <div class="res-item">
-        <div class="r-lbl">Poder de Compra (descontado IPCA)</div>
-        <div class="r-val">R$ ${fmt(poderCompraReal, 2)}</div>
-        <div class="r-sub">IPCA 12m base: ${fmt(ipcaAnual, 2)}% a.a.</div>
+        <div class="r-lbl">Soma Real (Descontado IPCA ${fmt(ipcaAnual, 2)}%)</div>
+        <div class="r-val" style="color:${ganhoRealAcimaInflacao >= 0 ? "var(--baixa)" : "var(--alta)"};">R$ ${fmt(somaRealBRL, 2)}</div>
+        <div class="r-sub">Poder de compra em ${meses} meses</div>
       </div>
     `;
   }
 
-  ["sim-inicial", "sim-mensal", "sim-meses", "sim-pct-cdi"].forEach((id) => {
-    document.getElementById(id).addEventListener("input", atualizarSimulador);
+  document.getElementById("btn-add-inv").addEventListener("click", () => {
+    const presetChave = document.getElementById("inv-preset").value;
+    const presets = obterPresets();
+    const moeda = presets[presetChave] ? presets[presetChave].moeda : "BRL";
+    const nome = document.getElementById("inv-nome").value.trim() || "Investimento";
+    const inicial = Math.max(0, Number(document.getElementById("inv-inicial").value) || 0);
+    const mensal = Math.max(0, Number(document.getElementById("inv-mensal").value) || 0);
+    const taxa = Number(document.getElementById("inv-taxa").value) || 0;
+    const ir = document.getElementById("inv-ir-tipo").value;
+
+    carteira.push({ nome, moeda, inicial, mensal, taxa, ir });
+    localStorage.setItem(STORAGE_CARTEIRA, JSON.stringify(carteira));
+    atualizarCarteira();
+  });
+
+  document.getElementById("tbody-carteira").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-del-inv]");
+    if (!btn) return;
+    carteira.splice(Number(btn.dataset.delInv), 1);
+    localStorage.setItem(STORAGE_CARTEIRA, JSON.stringify(carteira));
+    atualizarCarteira();
+  });
+
+  ["sim-meses", "sim-dolar-proj"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", atualizarCarteira);
   });
 
   /* CONVERSOR DE CÂMBIO E CRIPTO */
@@ -749,7 +937,9 @@
       renderizarCartoes();
       desenhar(seriesGlobais);
       aplicarPeriodo(5);
-      atualizarSimulador();
+      atualizarCamposPreset();
+      inicializarCarteiraPadrao();
+      atualizarCarteira();
       atualizarConversor();
       popularSelectAlertas();
       renderizarAlertas();
