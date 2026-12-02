@@ -7,7 +7,6 @@
 <title>Cultura Econômica — Indicadores, Prévia PIB & Câmbio Mundial</title>
 <meta name="description" content="Selic, IPCA, PIB per capita, Prévia do PIB (IBC-Br BCB e Monitor FGV), conversor mundial de moedas no padrão BCB e carteira multiativos.">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
 <style>
   :root {
     --bg: #f6f4ef;
@@ -211,7 +210,8 @@
   .painel { background: var(--papel); border: 1px solid var(--linha); padding: 18px 18px 12px; }
   .painel h2 { font-size: 20px; margin: 0 0 2px; }
   .painel .fonte { font-family: system-ui, sans-serif; font-size: 12px; color: var(--suave); margin: 0 0 10px; }
-  .painel .area { position: relative; height: 250px; }
+  .painel .area { position: relative; width: 100%; height: 260px; }
+  .painel .area canvas { width: 100% !important; height: 100% !important; display: block; }
 
   .ferramenta-box {
     background: var(--papel); border: 1px solid var(--linha); border-top: 4px solid var(--destaque);
@@ -253,7 +253,7 @@
     font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
   }
 
-  /* ESTILO CONVERSOR PADRÃO BCB (bcb.gov.br/conversao) */
+  /* ESTILO CONVERSOR PADRÃO BCB */
   .bcb-grid {
     display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start;
   }
@@ -301,7 +301,6 @@
     color: #495057; line-height: 1.5;
   }
 
-  /* ESTILOS CARTEIRA & PRÉVIA PIB */
   .res-grid {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;
     padding-top: 16px; border-top: 1px solid var(--linha);
@@ -511,8 +510,8 @@
       </div>
 
       <div class="painel" style="margin-top:12px;">
-        <h2>Evolução do IBC-Br Dessazonalizado (Prévia Mensal do Banco Central)</h2>
-        <p class="fonte">Índice (2002 = 100) · Fonte: Banco Central do Brasil (SGS 24364)</p>
+        <h2 id="titulo-grafico-previa">Evolução da Prévia do PIB (IBC-Br / PIB Mensal)</h2>
+        <p class="fonte" id="fonte-grafico-previa">Fonte: Banco Central do Brasil</p>
         <div class="area"><canvas id="canvas-ibcbr"></canvas></div>
       </div>
     </div>
@@ -623,7 +622,6 @@
       <p class="desc">Conversão cambial completa com <strong>todas as moedas do mundo (ISO 4217)</strong>, Dólar PTAX oficial do Banco Central e criptoativos.</p>
 
       <div class="bcb-grid">
-        <!-- Formulário estilo bcb.gov.br/conversao -->
         <div class="bcb-form-card">
           <div class="bcb-campo direita">
             <label for="conv-data">Data da cotação</label>
@@ -650,7 +648,6 @@
           <button type="button" class="bcb-btn-primario" id="btn-converter-agora" title="Atualizar conversão">↻ Converter</button>
         </div>
 
-        <!-- Resultado estilo bcb.gov.br/conversao -->
         <div class="bcb-resultado-card" id="bcb-resultado-painel">
           <h3>Resultado da conversão</h3>
           <div id="bcb-resultado-conteudo">Carregando taxas de câmbio mundiais…</div>
@@ -717,6 +714,7 @@
   let usuarioAtual = JSON.parse(localStorage.getItem(STORAGE_USER) || "null");
   let modoAuth = "login";
   let firebaseCtx = null;
+  let periodoAtualAnos = 5;
 
   function parseNumeroBR(str) {
     if (typeof str === "number") return Number.isFinite(str) ? str : 0;
@@ -1063,6 +1061,12 @@
       ? dt.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })
       : dt.toLocaleDateString("pt-BR");
   };
+  const fmtEixo = (iso, freq) => {
+    const [a, m, d] = iso.split("-");
+    if (freq === "anual") return a;
+    if (freq !== "diária") return `${m}/${a}`;
+    return `${d}/${m}/${a.slice(2)}`;
+  };
 
   function isMoeda(unidade) {
     return unidade === "R$" || unidade === "US$";
@@ -1088,6 +1092,13 @@
     const alvo = btn.dataset.aba;
     document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("ativo", b === btn));
     document.querySelectorAll(".secao-aba").forEach((sec) => sec.classList.toggle("ativa", sec.id === "aba-" + alvo));
+
+    // Redesenha ou redimensiona gráficos ao tornar a aba visível
+    if (alvo === "painel") {
+      graficos.forEach(({ chart }) => chart.resize());
+    } else if (alvo === "previa-pib") {
+      renderizarPreviaPIB();
+    }
   });
 
   async function alternarFavorito(id) {
@@ -1165,7 +1176,7 @@
   let chartIbcBr = null;
 
   function renderizarPreviaPIB() {
-    const ibcSerie = seriesGlobais.find((s) => s.id === "ibc_br");
+    const ibcSerie = seriesGlobais.find((s) => s.id === "ibc_br") || seriesGlobais.find((s) => s.id === "pib12m");
     const pibOficial = obterUltimoValor("pib_var") ?? 2.29;
 
     let ibcVal = "—";
@@ -1178,8 +1189,10 @@
       const ult = pts[pts.length - 1];
       const ant = pts[pts.length - 2];
       const ref12 = valorHaUmAno(pts);
-      ibcVal = fmt(ult[1], 2) + " pts";
-      ibcData = fmtData(ult[0], "mensal");
+      const sufixoIbc = ibcSerie.unidade === "R$" ? "" : " " + ibcSerie.unidade;
+      const prefixoIbc = ibcSerie.unidade === "R$" ? "R$ " : "";
+      ibcVal = prefixoIbc + fmt(ult[1], ibcSerie.casas) + sufixoIbc;
+      ibcData = fmtData(ult[0], ibcSerie.frequencia);
       ibcVarMes = ((ult[1] - ant[1]) / ant[1]) * 100;
       ibcVar12m = ref12 ? ((ult[1] - ref12[1]) / ref12[1]) * 100 : 0;
     }
@@ -1209,38 +1222,47 @@
     `;
 
     const canvas = document.getElementById("canvas-ibcbr");
-    if (canvas && ibcSerie && ibcSerie.pontos.length) {
+    const abaVisivel = document.getElementById("aba-previa-pib").classList.contains("ativa");
+    if (canvas && abaVisivel && ibcSerie && ibcSerie.pontos.length) {
+      document.getElementById("titulo-grafico-previa").textContent = ibcSerie.nome;
+      document.getElementById("fonte-grafico-previa").textContent = `${ibcSerie.unidade} · Fonte: ${ibcSerie.fonte}`;
+
       if (chartIbcBr) chartIbcBr.destroy();
       const limite = new Date(); limite.setFullYear(limite.getFullYear() - 5);
       const min = limite.toISOString().slice(0, 10);
-      const pts = ibcSerie.pontos.filter(([x]) => x >= min);
+      const filtrados = ibcSerie.pontos.filter(([x]) => x >= min);
+      const pts = filtrados.length >= 2 ? filtrados : ibcSerie.pontos;
 
       chartIbcBr = new Chart(canvas, {
         type: "line",
         data: {
+          labels: pts.map(([x]) => fmtEixo(x, ibcSerie.frequencia)),
           datasets: [{
-            data: pts.map(([x, y]) => ({ x, y })),
+            data: pts.map(([, y]) => y),
             borderColor: COR,
             backgroundColor: "rgba(15,92,77,.10)",
             borderWidth: 2,
-            pointRadius: 2,
+            pointRadius: pts.length <= 24 ? 3 : 0,
             fill: true,
             tension: 0.15,
           }],
         },
         options: {
-          responsive: true, maintainAspectRatio: false, animation: false,
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          interaction: { mode: "index", intersect: false },
           plugins: {
             legend: { display: false },
             tooltip: {
               callbacks: {
-                title: (items) => fmtData(items[0].raw.x, "mensal"),
-                label: (item) => fmt(item.raw.y, 2) + " pts (IBC-Br)",
+                title: (items) => fmtData(pts[items[0].dataIndex][0], ibcSerie.frequencia),
+                label: (item) => fmt(item.raw, ibcSerie.casas) + " " + ibcSerie.unidade,
               },
             },
           },
           scales: {
-            x: { type: "time", grid: { display: false }, ticks: { maxTicksLimit: 8 } },
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } },
             y: { grid: { color: "#eeebe3" } },
           },
         },
@@ -1519,7 +1541,6 @@
   let taxasPorUSD = {
     USD: 1, BRL: 5.5912, EUR: 0.92, PYG: 7850, ARS: 1020, GBP: 0.79, JPY: 152, CNY: 7.25
   };
-  let dataTaxaMundial = new Date().toISOString().slice(0, 10);
 
   function nomeMoedaPT(codigo) {
     if (codigo === "BTC") return "Bitcoin (BTC)";
@@ -1565,28 +1586,24 @@
 
     try {
       const hojeIso = new Date().toISOString().slice(0, 10);
-      // Para data de hoje ou recente, busca todas as +160 moedas do mundo
       if (!dataIso || dataIso >= hojeIso) {
         const resp = await fetch("https://open.er-api.com/v6/latest/USD");
         if (resp.ok) {
           const json = await resp.json();
           if (json && json.rates) {
             taxasPorUSD = { ...taxasPorUSD, ...json.rates };
-            if (ptaxAtual) taxasPorUSD.BRL = ptaxAtual; // Prioriza PTAX oficial BCB para o Real
-            dataTaxaMundial = hojeIso;
+            if (ptaxAtual) taxasPorUSD.BRL = ptaxAtual;
             popularSelectsMoedasMundiais(Object.keys(json.rates));
             atualizarConversorBCB();
             return;
           }
         }
       } else {
-        // Para datas históricas anteriores, consulta série histórica internacional
         const respHist = await fetch(`https://api.frankfurter.app/${dataIso}?from=USD`);
         if (respHist.ok) {
           const jsonH = await respHist.json();
           if (jsonH && jsonH.rates) {
             taxasPorUSD = { ...taxasPorUSD, USD: 1, ...jsonH.rates };
-            dataTaxaMundial = jsonH.date || dataIso;
             popularSelectsMoedasMundiais(Object.keys(taxasPorUSD));
             atualizarConversorBCB();
             return;
@@ -1749,74 +1766,107 @@
     await salvarEstadoUsuario();
   });
 
-  /* GRÁFICOS PRINCIPAIS */
+  /* GRÁFICOS PRINCIPAIS (EIXO CATEGÓRICO NATIVO — ZERO DEPENDÊNCIA EXTERNA) */
   const graficos = [];
 
-  function desenhar(series) {
+  function filtrarPontosPorAnos(pontos, anos) {
+    const limite = new Date();
+    limite.setFullYear(limite.getFullYear() - anos);
+    const min = limite.toISOString().slice(0, 10);
+    const filtrados = pontos.filter(([x]) => x >= min);
+    return filtrados.length >= 2 ? filtrados : pontos;
+  }
+
+  function desenhar(series, anos = 5) {
+    periodoAtualAnos = anos;
     const area = document.getElementById("graficos");
+    graficos.forEach(({ chart }) => chart.destroy());
     area.innerHTML = "";
     graficos.length = 0;
+
+    if (typeof Chart === "undefined") {
+      area.innerHTML = `<div class="aviso" style="display:block;">Não foi possível carregar a biblioteca de gráficos. Verifique sua conexão e recarregue a página.</div>`;
+      return;
+    }
+
     for (const s of series) {
       if (s.id === "ibc_br_orig") continue;
+      const base = filtrarPontosPorAnos(s.pontos, anos);
       const painel = document.createElement("article");
       painel.className = "painel";
       painel.innerHTML = `<h2>${s.nome}</h2><p class="fonte">${s.unidade} · Fonte: ${s.fonte}</p><div class="area"><canvas></canvas></div>`;
       area.appendChild(painel);
+
       const barras = s.id === "ipcamensal" || s.id === "pib_var";
       const moeda = isMoeda(s.unidade);
       const ctx = painel.querySelector("canvas");
+
       const chart = new Chart(ctx, {
         type: barras ? "bar" : "line",
         data: {
+          labels: base.map(([x]) => fmtEixo(x, s.frequencia)),
           datasets: [{
-            data: s.pontos.map(([x, y]) => ({ x, y })),
+            data: base.map(([, y]) => y),
             borderColor: COR,
-            backgroundColor: barras ? s.pontos.map(([, y]) => y < 0 ? "#b3361d" : COR) : "rgba(15,92,77,.08)",
+            backgroundColor: barras
+              ? base.map(([, y]) => y < 0 ? "#b3361d" : COR)
+              : "rgba(15,92,77,.08)",
             borderWidth: barras ? 0 : 2,
-            pointRadius: s.frequencia === "anual" ? 3 : 0,
+            pointRadius: base.length <= 24 ? 3 : 0,
             fill: !barras,
             stepped: s.id === "selic" ? "before" : false,
             tension: 0,
           }],
         },
         options: {
-          responsive: true, maintainAspectRatio: false, animation: false,
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
           interaction: { mode: "index", intersect: false },
           plugins: {
             legend: { display: false },
             tooltip: {
               callbacks: {
-                title: (items) => fmtData(items[0].raw.x, s.frequencia),
-                label: (item) => (moeda ? `${s.unidade} ` : "") + fmt(item.raw.y, s.casas) + (moeda ? "" : " " + s.unidade),
+                title: (items) => {
+                  const idx = items[0].dataIndex;
+                  const ponto = graficos.find((g) => g.serie.id === s.id)?.pontosAtuais[idx];
+                  return ponto ? fmtData(ponto[0], s.frequencia) : items[0].label;
+                },
+                label: (item) => (moeda ? `${s.unidade} ` : "") + fmt(item.raw, s.casas) + (moeda ? "" : " " + s.unidade),
               },
             },
           },
           scales: {
-            x: { type: "time", time: { tooltipFormat: "dd/MM/yyyy" }, grid: { display: false }, ticks: { maxTicksLimit: 7 } },
+            x: {
+              grid: { display: false },
+              ticks: { maxTicksLimit: 7, autoSkip: true },
+            },
             y: {
               grid: { color: "#eeebe3" },
               ticks: {
                 callback: (v) => Math.abs(v) >= 10000
                   ? v.toLocaleString("pt-BR", { notation: "compact", maximumFractionDigits: 1 })
-                  : fmt(v, moeda ? 2 : 1)
-              }
+                  : fmt(v, moeda ? 2 : 1),
+              },
             },
           },
         },
       });
-      graficos.push({ chart, serie: s });
+      graficos.push({ chart, serie: s, pontosAtuais: base });
     }
   }
 
   function aplicarPeriodo(anos) {
-    const limite = new Date(); limite.setFullYear(limite.getFullYear() - anos);
-    const min = limite.toISOString().slice(0, 10);
-    for (const { chart, serie } of graficos) {
-      const filtrados = serie.pontos.filter(([x]) => x >= min);
-      const base = filtrados.length ? filtrados : serie.pontos;
-      chart.data.datasets[0].data = base.map(([x, y]) => ({ x, y }));
+    periodoAtualAnos = anos;
+    for (const item of graficos) {
+      const { chart, serie } = item;
+      const base = filtrarPontosPorAnos(serie.pontos, anos);
+      item.pontosAtuais = base;
+      chart.data.labels = base.map(([x]) => fmtEixo(x, serie.frequencia));
+      chart.data.datasets[0].data = base.map(([, y]) => y);
+      chart.data.datasets[0].pointRadius = base.length <= 24 ? 3 : 0;
       if (serie.id === "ipcamensal" || serie.id === "pib_var") {
-        chart.data.datasets[0].backgroundColor = chart.data.datasets[0].data.map((p) => p.y < 0 ? "#b3361d" : COR);
+        chart.data.datasets[0].backgroundColor = base.map(([, y]) => y < 0 ? "#b3361d" : COR);
       }
       chart.update();
     }
@@ -1848,8 +1898,7 @@
       }
 
       await carregarDadosUsuario();
-      desenhar(seriesGlobais);
-      aplicarPeriodo(5);
+      desenhar(seriesGlobais, 5);
       atualizarCamposPreset();
       atualizarVisualFluxoMensal();
       await carregarTaxasMundiais(document.getElementById("conv-data").value);
