@@ -243,6 +243,17 @@
   .campo input:focus, .campo select:focus {
     outline: 2px solid var(--destaque); border-color: var(--destaque);
   }
+  .input-sinal-wrap {
+    display: flex; align-items: stretch;
+  }
+  .btn-sinal {
+    border: 1px solid #c9c5ba; border-right: none; background: var(--destaque-claro);
+    color: var(--destaque); font-weight: 700; font-size: 13px; padding: 0 10px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .btn-sinal.negativo {
+    background: #fdecea; color: var(--alta);
+  }
   .dica-campo {
     font-size: 11px; color: var(--suave); margin-top: 4px; display: block;
   }
@@ -473,12 +484,15 @@
         </div>
         <div class="campo">
           <label for="inv-inicial">Depósito Inicial (<span id="lbl-moeda-ini">R$</span>)</label>
-          <input type="number" id="inv-inicial" value="5000" min="0" step="100">
+          <input type="text" inputmode="decimal" id="inv-inicial" value="5000">
         </div>
         <div class="campo">
           <label for="inv-mensal">Aporte / Retirada Mensal (<span id="lbl-moeda-men">R$</span>)</label>
-          <input type="number" id="inv-mensal" value="300" step="50" placeholder="Ex: 300 ou -500">
-          <span class="dica-campo" id="dica-fluxo-mensal">+ Positivo deposita · - Negativo retira</span>
+          <div class="input-sinal-wrap">
+            <button type="button" class="btn-sinal" id="btn-inverter-sinal" title="Alternar entre Depósito (+) e Retirada (-)">+ Depósito</button>
+            <input type="text" inputmode="text" id="inv-mensal" value="300" placeholder="Ex: 300 ou -500">
+          </div>
+          <span class="dica-campo" id="dica-fluxo-mensal">Digite negativo (ex: -500) ou clique no botão ao lado para retirada</span>
         </div>
         <div class="campo">
           <label for="inv-mes-inicio">A partir do Mês (1 a 360)</label>
@@ -487,7 +501,7 @@
         </div>
         <div class="campo">
           <label for="inv-taxa">Rentabilidade Esperada (% a.a.)</label>
-          <input type="number" id="inv-taxa" value="13.75" step="0.1">
+          <input type="text" inputmode="decimal" id="inv-taxa" value="13.75">
         </div>
         <div class="campo">
           <label for="inv-ir-tipo">Regra Tributária (IR)</label>
@@ -603,6 +617,21 @@
   let usuarioAtual = JSON.parse(localStorage.getItem(STORAGE_USER) || "null");
   let modoAuth = "login";
   let firebaseCtx = null;
+
+  function parseNumeroBR(str) {
+    if (typeof str === "number") return Number.isFinite(str) ? str : 0;
+    const limpo = String(str || "")
+      .trim()
+      .replace(/\s+/g, "")
+      .replace(/[−–—]/g, "-"); // Normaliza traços de teclado mobile para hífen ASCII
+    if (!limpo || limpo === "-") return 0;
+    // Se tiver vírgula e ponto (ex: 1.500,50 ou -1.500,50), remove pontos de milhar e troca vírgula por ponto
+    const normalizado = limpo.includes(",")
+      ? limpo.replace(/\./g, "").replace(",", ".")
+      : limpo;
+    const n = Number(normalizado);
+    return Number.isFinite(n) ? n : 0;
+  }
 
   function chaveStorage(base) {
     const uid = usuarioAtual ? usuarioAtual.uid : "anonimo";
@@ -1025,7 +1054,6 @@
     if (btnFav) alternarFavorito(btnFav.dataset.fav);
   });
 
-  /* CARTEIRA MULTIATIVOS COM APORTE NEGATIVO (RETIRADAS) E MÊS DE INÍCIO */
   function obterPresets() {
     const selic = obterUltimoValor("selic") ?? 13.75;
     const ipca = obterUltimoValor("ipca12m") ?? 4.50;
@@ -1060,19 +1088,37 @@
 
   document.getElementById("inv-preset").addEventListener("change", atualizarCamposPreset);
 
-  document.getElementById("inv-mensal").addEventListener("input", () => {
-    const val = Number(document.getElementById("inv-mensal").value) || 0;
+  function atualizarVisualFluxoMensal() {
+    const val = parseNumeroBR(document.getElementById("inv-mensal").value);
     const dica = document.getElementById("dica-fluxo-mensal");
+    const btnSinal = document.getElementById("btn-inverter-sinal");
+
     if (val < 0) {
-      dica.textContent = `Modo retirada programada: saca ${Math.abs(val).toLocaleString("pt-BR")} por mês`;
+      btnSinal.textContent = "- Retirada";
+      btnSinal.classList.add("negativo");
+      dica.textContent = `Modo retirada programada: saca ${fmt(Math.abs(val), 2)} por mês`;
       dica.classList.add("retirada");
     } else if (val === 0) {
+      btnSinal.textContent = "+ Depósito";
+      btnSinal.classList.remove("negativo");
       dica.textContent = "Sem aportes nem retiradas mensais (apenas juros)";
       dica.classList.remove("retirada");
     } else {
-      dica.textContent = "+ Positivo deposita · - Negativo retira";
+      btnSinal.textContent = "+ Depósito";
+      btnSinal.classList.remove("negativo");
+      dica.textContent = `Modo depósito mensal: soma +${fmt(val, 2)} por mês`;
       dica.classList.remove("retirada");
     }
+  }
+
+  document.getElementById("inv-mensal").addEventListener("input", atualizarVisualFluxoMensal);
+
+  document.getElementById("btn-inverter-sinal").addEventListener("click", () => {
+    const input = document.getElementById("inv-mensal");
+    const atual = parseNumeroBR(input.value);
+    const invertido = atual === 0 ? -500 : -atual;
+    input.value = String(invertido);
+    atualizarVisualFluxoMensal();
   });
 
   function inicializarCarteiraPadrao() {
@@ -1106,7 +1152,7 @@
 
   function atualizarCarteira() {
     const meses = Math.min(360, Math.max(1, Number(document.getElementById("sim-meses").value) || 12));
-    const varDolarAnual = (Number(document.getElementById("sim-dolar-proj").value) || 0) / 100;
+    const varDolarAnual = parseNumeroBR(document.getElementById("sim-dolar-proj").value) / 100;
     const ipcaAnual = obterUltimoValor("ipca12m") ?? 4.50;
     const cotDolarHoje = obterUltimoValor("dolar") || 5.50;
 
@@ -1133,10 +1179,8 @@
         let retiradoBRL = 0;
 
         for (let m = 1; m <= meses; m++) {
-          // Primeiro rende juros no mês
           saldoMoeda = saldoMoeda * (1 + taxaMensal);
 
-          // Aplica aporte (+) ou retirada (-) somente a partir do mês configurado
           if (m >= mesInicio && item.mensal !== 0) {
             const cotMes = item.moeda === "USD" ? cotDolarHoje * Math.pow(1 + dolarMensal, m) : 1;
             if (item.mensal > 0) {
@@ -1152,7 +1196,6 @@
 
         const cotFinal = item.moeda === "USD" ? cotDolarHoje * Math.pow(1 + dolarMensal, meses) : 1;
         const brutoBRL = saldoMoeda * cotFinal;
-        // Lucro total gerado = (Saldo Final + Tudo que já foi retirado) - Total Depositado
         const lucroGeradoBRL = Math.max(0, (brutoBRL + retiradoBRL) - depositadoBRL);
         const regraIR = calcularAliquotaIR(item.ir, meses);
         const impostoBRL = lucroGeradoBRL * regraIR.aliq;
@@ -1225,10 +1268,10 @@
     const presets = obterPresets();
     const moeda = presets[presetChave] ? presets[presetChave].moeda : "BRL";
     const nome = document.getElementById("inv-nome").value.trim() || "Investimento";
-    const inicial = Math.max(0, Number(document.getElementById("inv-inicial").value) || 0);
-    const mensal = Number(document.getElementById("inv-mensal").value) || 0; // Aceita negativo para retiradas!
+    const inicial = Math.max(0, parseNumeroBR(document.getElementById("inv-inicial").value));
+    const mensal = parseNumeroBR(document.getElementById("inv-mensal").value); // Aceita negativo!
     const mesInicio = Math.min(360, Math.max(1, Number(document.getElementById("inv-mes-inicio").value) || 1));
-    const taxa = Number(document.getElementById("inv-taxa").value) || 0;
+    const taxa = parseNumeroBR(document.getElementById("inv-taxa").value);
     const ir = document.getElementById("inv-ir-tipo").value;
 
     carteira.push({ nome, moeda, inicial, mensal, mesInicio, taxa, ir });
@@ -1460,6 +1503,7 @@
       desenhar(seriesGlobais);
       aplicarPeriodo(5);
       atualizarCamposPreset();
+      atualizarVisualFluxoMensal();
       atualizarConversor();
       popularSelectAlertas();
       renderizarAlertas();
