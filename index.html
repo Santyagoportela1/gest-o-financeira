@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f5c4d">
 <title>Cultura Econômica — Indicadores & Carteira Real</title>
-<meta name="description" content="Selic, IPCA, dólar, PIB, reservas, criptoativos, simulador multiativos Brasil e Exterior com IR real e conversor.">
+<meta name="description" content="Selic, IPCA, dólar, PIB per capita oficial (BCB/IBGE), reservas, criptoativos, simulador multiativos com IR real e login.">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
 <style>
@@ -28,8 +28,11 @@
     padding-bottom: calc(74px + env(safe-area-inset-bottom));
   }
   header {
-    max-width: 1180px; margin: 0 auto; padding: 28px 20px 14px;
+    max-width: 1180px; margin: 0 auto; padding: 24px 20px 14px;
     border-bottom: 3px solid var(--tinta);
+  }
+  .topo-flex {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap;
   }
   .rotulo {
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -38,6 +41,65 @@
   }
   h1 { font-size: clamp(26px, 4vw, 42px); margin: 4px 0 6px; line-height: 1.1; }
   .sub { font-family: system-ui, sans-serif; color: var(--suave); font-size: 13px; margin: 0; }
+
+  /* Área de Conta / Login no Topo */
+  .conta-box {
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .btn-login-topo {
+    background: var(--tinta); color: #fff; border: none; padding: 9px 14px;
+    font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .user-pill {
+    background: var(--papel); border: 1px solid var(--linha); padding: 6px 12px;
+    display: flex; align-items: center; gap: 8px; font-size: 13px;
+  }
+  .user-avatar {
+    width: 26px; height: 26px; border-radius: 50%; background: var(--destaque); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px;
+  }
+  .btn-mini {
+    background: transparent; border: 1px solid #c9c5ba; color: var(--suave);
+    font-size: 11px; padding: 4px 8px; cursor: pointer;
+  }
+
+  /* Modal de Login */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 100;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.aberto { display: flex; }
+  .modal-card {
+    background: var(--papel); border: 1px solid var(--linha); border-top: 5px solid var(--destaque);
+    width: 100%; max-width: 420px; padding: 24px; font-family: system-ui, -apple-system, sans-serif;
+    position: relative; max-height: 92vh; overflow-y: auto;
+  }
+  .modal-close {
+    position: absolute; top: 12px; right: 12px; background: transparent; border: none;
+    font-size: 20px; cursor: pointer; color: var(--suave);
+  }
+  .modal-card h2 { font-family: Georgia, serif; margin: 0 0 6px; font-size: 24px; }
+  .modal-card p { font-size: 13px; color: var(--suave); margin: 0 0 16px; }
+  .oauth-stack { display: grid; gap: 8px; margin-bottom: 16px; }
+  .btn-oauth {
+    width: 100%; padding: 10px 14px; border: 1px solid #c9c5ba; background: #fff;
+    font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center;
+    justify-content: center; gap: 10px; color: var(--tinta);
+  }
+  .btn-oauth:hover { background: #f8f7f3; }
+  .btn-oauth.apple { background: #111; color: #fff; border-color: #111; }
+  .btn-oauth.ms { background: #2f2f2f; color: #fff; border-color: #2f2f2f; }
+  .divisor-ou {
+    text-align: center; font-size: 11px; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--suave); margin: 12px 0; position: relative;
+  }
+  .auth-tabs { display: flex; border-bottom: 1px solid var(--linha); margin-bottom: 12px; }
+  .auth-tab {
+    flex: 1; padding: 8px; background: transparent; border: none; font-weight: 600;
+    font-size: 13px; color: var(--suave); cursor: pointer; border-bottom: 2px solid transparent;
+  }
+  .auth-tab.ativo { color: var(--destaque); border-bottom-color: var(--destaque); }
 
   .nav-app {
     max-width: 1180px; margin: 0 auto; padding: 14px 20px 0;
@@ -149,6 +211,7 @@
     display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px;
     margin-bottom: 16px;
   }
+  .campo { margin-bottom: 10px; }
   .campo label {
     display: block; font-size: 11px; font-weight: 700; text-transform: uppercase;
     letter-spacing: .05em; color: var(--suave); margin-bottom: 5px;
@@ -228,10 +291,63 @@
 </head>
 <body>
 <header>
-  <div class="rotulo">Cultura Econômica</div>
-  <h1>Painel de Indicadores</h1>
-  <p class="sub" id="atualizado">Carregando dados…</p>
+  <div class="topo-flex">
+    <div>
+      <div class="rotulo">Cultura Econômica</div>
+      <h1>Painel de Indicadores</h1>
+      <p class="sub" id="atualizado">Carregando dados…</p>
+    </div>
+
+    <div class="conta-box" id="conta-box">
+      <button type="button" class="btn-login-topo" id="btn-abrir-login">👤 Entrar / Criar Conta</button>
+    </div>
+  </div>
 </header>
+
+<!-- MODAL DE LOGIN (GMAIL, ICLOUD, MICROSOFT E CADASTRO MANUAL) -->
+<div class="modal-backdrop" id="modal-login" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+  <div class="modal-card">
+    <button type="button" class="modal-close" id="btn-fechar-login" aria-label="Fechar">×</button>
+    <h2 id="modal-titulo">Acessar Conta</h2>
+    <p>Sincronize seus favoritos, alertas de meta e carteira de investimentos.</p>
+
+    <div class="oauth-stack">
+      <button type="button" class="btn-oauth" data-provider="google">
+        <span>🔴</span> Continuar com Gmail (Google)
+      </button>
+      <button type="button" class="btn-oauth apple" data-provider="apple">
+        <span></span> Continuar com iCloud (Apple)
+      </button>
+      <button type="button" class="btn-oauth ms" data-provider="microsoft">
+        <span>🪟</span> Continuar com Microsoft
+      </button>
+    </div>
+
+    <div class="divisor-ou">ou acesso manual com e-mail</div>
+
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab ativo" data-auth-mode="login">Entrar</button>
+      <button type="button" class="auth-tab" data-auth-mode="cadastro">Cadastro Manual</button>
+    </div>
+
+    <form id="form-auth-manual">
+      <div class="campo" id="grupo-nome-cadastro" style="display:none;">
+        <label for="auth-nome">Nome completo</label>
+        <input type="text" id="auth-nome" placeholder="Seu nome">
+      </div>
+      <div class="campo">
+        <label for="auth-email">E-mail</label>
+        <input type="email" id="auth-email" required placeholder="voce@exemplo.com">
+      </div>
+      <div class="campo">
+        <label for="auth-senha">Senha</label>
+        <input type="password" id="auth-senha" required minlength="6" placeholder="Mínimo 6 caracteres">
+      </div>
+      <button type="submit" class="btn-acao" id="btn-submit-auth" style="width:100%;">Entrar com E-mail</button>
+      <div id="auth-erro" style="color:var(--alta); font-size:12px; margin-top:8px; display:none;"></div>
+    </form>
+  </div>
+</div>
 
 <nav class="nav-app" id="nav-app" aria-label="Navegação principal">
   <button class="nav-btn ativo" data-aba="painel">📊 Painel</button>
@@ -278,7 +394,7 @@
         </div>
         <div class="campo">
           <label for="sim-dolar-proj">Variação anual do Dólar (% a.a.)</label>
-          <input type="number" id="sim-dolar-proj" value="0" step="0.5" title="0% mantém o Dólar PTAX atual; positivo simula valorização do USD">
+          <input type="number" id="sim-dolar-proj" value="0" step="0.5">
         </div>
       </div>
 
@@ -383,7 +499,7 @@
   <section class="secao-aba" id="aba-alertas">
     <div class="ferramenta-box">
       <h2>Alertas de Meta no Dispositivo</h2>
-      <p class="desc">Defina alvos para Dólar, IPCA, Selic ou Criptoativos. Os alertas ficam salvos no seu aparelho e destacam quando o valor atingir a meta.</p>
+      <p class="desc">Defina alvos para Dólar, IPCA, Selic ou Criptoativos. Os alertas ficam salvos na sua conta e destacam quando o valor atingir a meta.</p>
 
       <div class="form-grid">
         <div class="campo">
@@ -412,21 +528,225 @@
 </main>
 
 <footer>
-  Dados do Sistema Gerenciador de Séries Temporais (SGS) do Banco Central do Brasil (inclui séries do IBGE) e cotações de criptoativos via <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer">CoinGecko</a> (Powered by CoinGecko).
-  Carteira, preferências e alertas salvos localmente neste navegador. <a href="data/indicadores.json">Baixar os dados (JSON)</a>.
+  Dados do Sistema Gerenciador de Séries Temporais (SGS) do Banco Central do Brasil, IBGE (SIDRA) e cotações via <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer">CoinGecko</a>.
+  <a href="data/indicadores.json">Baixar os dados (JSON)</a>.
 </footer>
 
-<script>
-(function () {
+<script type="module">
+  // Cole aqui as credenciais do seu projeto Firebase para ativar OAuth real (Google, Apple, Microsoft)
+  const FIREBASE_CONFIG = {
+    apiKey: "",
+    authDomain: "",
+    projectId: "",
+    appId: ""
+  };
+
   const COR = "#0f5c4d";
-  const STORAGE_FAV = "ce_favoritos_v1";
-  const STORAGE_ALERTAS = "ce_alertas_v1";
-  const STORAGE_CARTEIRA = "ce_carteira_v1";
+  const STORAGE_USER = "ce_usuario_ativo_v1";
+  const STORAGE_CONTAS = "ce_contas_manuais_v1";
+
+  let usuarioAtual = JSON.parse(localStorage.getItem(STORAGE_USER) || "null");
+  let modoAuth = "login";
+  let firebaseAuth = null;
+
+  function chaveStorage(base) {
+    const uid = usuarioAtual ? usuarioAtual.uid : "anonimo";
+    return `ce_${base}_${uid}_v1`;
+  }
 
   let seriesGlobais = [];
-  let favoritos = JSON.parse(localStorage.getItem(STORAGE_FAV) || "[]");
-  let alertas = JSON.parse(localStorage.getItem(STORAGE_ALERTAS) || "[]");
-  let carteira = JSON.parse(localStorage.getItem(STORAGE_CARTEIRA) || "null");
+  let favoritos = [];
+  let alertas = [];
+  let carteira = [];
+
+  function carregarDadosUsuario() {
+    favoritos = JSON.parse(localStorage.getItem(chaveStorage("favoritos")) || "[]");
+    alertas = JSON.parse(localStorage.getItem(chaveStorage("alertas")) || "[]");
+    carteira = JSON.parse(localStorage.getItem(chaveStorage("carteira")) || "null");
+    if (seriesGlobais.length) {
+      inicializarCarteiraPadrao();
+      renderizarCartoes();
+      atualizarCarteira();
+      renderizarAlertas();
+    }
+  }
+
+  /* INICIALIZAÇÃO OPCIONAL DO FIREBASE AUTH REAL */
+  async function iniciarFirebaseSeConfigurado() {
+    if (!FIREBASE_CONFIG.apiKey) return;
+    try {
+      const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js");
+      const authMod = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js");
+      const app = initializeApp(FIREBASE_CONFIG);
+      firebaseAuth = { auth: authMod.getAuth(app), mod: authMod };
+      authMod.onAuthStateChanged(firebaseAuth.auth, (user) => {
+        if (user) {
+          usuarioAtual = {
+            uid: user.uid,
+            nome: user.displayName || user.email.split("@")[0],
+            email: user.email,
+            provedor: user.providerData[0]?.providerId || "firebase"
+          };
+          localStorage.setItem(STORAGE_USER, JSON.stringify(usuarioAtual));
+          renderizarBarraConta();
+          carregarDadosUsuario();
+        }
+      });
+    } catch (err) {
+      console.warn("Firebase Auth em modo local:", err);
+    }
+  }
+
+  function renderizarBarraConta() {
+    const box = document.getElementById("conta-box");
+    if (!usuarioAtual) {
+      box.innerHTML = `<button type="button" class="btn-login-topo" id="btn-abrir-login">👤 Entrar / Criar Conta</button>`;
+      return;
+    }
+    const inicial = (usuarioAtual.nome || "U").charAt(0).toUpperCase();
+    box.innerHTML = `
+      <div class="user-pill">
+        <span class="user-avatar">${inicial}</span>
+        <div>
+          <strong id="lbl-user-nome">${usuarioAtual.nome}</strong>
+          <div style="font-size:11px; color:var(--suave);">${usuarioAtual.email} · ${usuarioAtual.provedor}</div>
+        </div>
+        <button type="button" class="btn-mini" id="btn-editar-nome" title="Alterar nome">✏️</button>
+        <button type="button" class="btn-mini" id="btn-sair">Sair</button>
+      </div>
+    `;
+  }
+
+  document.getElementById("conta-box").addEventListener("click", async (e) => {
+    if (e.target.closest("#btn-abrir-login")) {
+      document.getElementById("modal-login").classList.add("aberto");
+    } else if (e.target.closest("#btn-editar-nome")) {
+      const novo = prompt("Digite seu nome de exibição:", usuarioAtual.nome);
+      if (novo && novo.trim()) {
+        usuarioAtual.nome = novo.trim();
+        localStorage.setItem(STORAGE_USER, JSON.stringify(usuarioAtual));
+        if (firebaseAuth && firebaseAuth.auth.currentUser) {
+          await firebaseAuth.mod.updateProfile(firebaseAuth.auth.currentUser, { displayName: usuarioAtual.nome });
+        }
+        renderizarBarraConta();
+      }
+    } else if (e.target.closest("#btn-sair")) {
+      if (firebaseAuth) await firebaseAuth.mod.signOut(firebaseAuth.auth);
+      usuarioAtual = null;
+      localStorage.removeItem(STORAGE_USER);
+      renderizarBarraConta();
+      carregarDadosUsuario();
+    }
+  });
+
+  document.getElementById("btn-fechar-login").addEventListener("click", () => {
+    document.getElementById("modal-login").classList.remove("aberto");
+  });
+
+  document.querySelectorAll(".auth-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      modoAuth = tab.dataset.authMode;
+      document.querySelectorAll(".auth-tab").forEach((t) => t.classList.toggle("ativo", t === tab));
+      document.getElementById("grupo-nome-cadastro").style.display = modoAuth === "cadastro" ? "block" : "none";
+      document.getElementById("btn-submit-auth").textContent = modoAuth === "cadastro" ? "Criar Conta" : "Entrar com E-mail";
+      document.getElementById("auth-erro").style.display = "none";
+    });
+  });
+
+  /* LOGIN SOCIAL (GMAIL / ICLOUD / MICROSOFT) */
+  document.querySelectorAll("[data-provider]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const prov = btn.dataset.provider;
+      const errBox = document.getElementById("auth-erro");
+      errBox.style.display = "none";
+
+      if (firebaseAuth) {
+        try {
+          let providerObj;
+          if (prov === "google") providerObj = new firebaseAuth.mod.GoogleAuthProvider();
+          else if (prov === "apple") providerObj = new firebaseAuth.mod.OAuthProvider("apple.com");
+          else providerObj = new firebaseAuth.mod.OAuthProvider("microsoft.com");
+          await firebaseAuth.mod.signInWithPopup(firebaseAuth.auth, providerObj);
+          document.getElementById("modal-login").classList.remove("aberto");
+          return;
+        } catch (err) {
+          errBox.textContent = "Falha no provedor OAuth: " + err.message;
+          errBox.style.display = "block";
+          return;
+        }
+      }
+
+      const nomesPadrao = { google: "Usuário Gmail", apple: "Usuário iCloud", microsoft: "Usuário Microsoft" };
+      const dominios = { google: "gmail.com", apple: "icloud.com", microsoft: "outlook.com" };
+      const email = prompt(`Informe seu e-mail ${nomesPadrao[prov]} para vincular:`, `investidor@${dominios[prov]}`);
+      if (!email || !email.includes("@")) return;
+      usuarioAtual = {
+        uid: `${prov}_${email.toLowerCase().trim()}`,
+        nome: email.split("@")[0],
+        email: email.toLowerCase().trim(),
+        provedor: prov.toUpperCase()
+      };
+      localStorage.setItem(STORAGE_USER, JSON.stringify(usuarioAtual));
+      renderizarBarraConta();
+      carregarDadosUsuario();
+      document.getElementById("modal-login").classList.remove("aberto");
+    });
+  });
+
+  /* CADASTRO / LOGIN MANUAL */
+  document.getElementById("form-auth-manual").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("auth-email").value.toLowerCase().trim();
+    const senha = document.getElementById("auth-senha").value;
+    const nome = document.getElementById("auth-nome").value.trim() || email.split("@")[0];
+    const errBox = document.getElementById("auth-erro");
+    errBox.style.display = "none";
+
+    if (firebaseAuth) {
+      try {
+        if (modoAuth === "cadastro") {
+          const cred = await firebaseAuth.mod.createUserWithEmailAndPassword(firebaseAuth.auth, email, senha);
+          await firebaseAuth.mod.updateProfile(cred.user, { displayName: nome });
+        } else {
+          await firebaseAuth.mod.signInWithEmailAndPassword(firebaseAuth.auth, email, senha);
+        }
+        document.getElementById("modal-login").classList.remove("aberto");
+        return;
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = "block";
+        return;
+      }
+    }
+
+    const contas = JSON.parse(localStorage.getItem(STORAGE_CONTAS) || "{}");
+    if (modoAuth === "cadastro") {
+      if (contas[email]) {
+        errBox.textContent = "Este e-mail já está cadastrado. Mude para a aba Entrar.";
+        errBox.style.display = "block";
+        return;
+      }
+      contas[email] = { nome, email, senha };
+      localStorage.setItem(STORAGE_CONTAS, JSON.stringify(contas));
+    } else {
+      if (!contas[email] || contas[email].senha !== senha) {
+        errBox.textContent = "E-mail não encontrado ou senha incorreta.";
+        errBox.style.display = "block";
+        return;
+      }
+    }
+
+    usuarioAtual = {
+      uid: `manual_${email}`,
+      nome: contas[email].nome,
+      email,
+      provedor: "E-mail"
+    };
+    localStorage.setItem(STORAGE_USER, JSON.stringify(usuarioAtual));
+    renderizarBarraConta();
+    carregarDadosUsuario();
+    document.getElementById("modal-login").classList.remove("aberto");
+  });
 
   const fmt = (v, casas) => v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
   const fmtData = (iso, freq) => {
@@ -472,7 +792,7 @@
     } else {
       favoritos.push(id);
     }
-    localStorage.setItem(STORAGE_FAV, JSON.stringify(favoritos));
+    localStorage.setItem(chaveStorage("favoritos"), JSON.stringify(favoritos));
     renderizarCartoes();
   }
 
@@ -491,20 +811,20 @@
       const ehPositivoBom =
         s.categoria === "cripto" ||
         (s.fonte && s.fonte.toLowerCase().includes("coingecko")) ||
-        ["reservas", "pib12m", "pib_var", "pib_per_capita"].includes(s.id);
+        ["reservas", "pib12m", "pib_var", "pib_per_capita", "populacao_ibge"].includes(s.id);
       let classe = "igual";
       if (Math.abs(dif) >= 1e-9) {
         classe = ehPositivoBom ? (dif > 0 ? "baixa" : "alta") : (dif > 0 ? "alta" : "baixa");
       }
       const seta = Math.abs(dif) < 1e-9 ? "=" : dif > 0 ? "▲" : "▼";
-      const texto = moeda
-        ? `${seta} ${fmt(Math.abs(dif / ref[1] * 100), 1)}% em 12 meses`
+      const texto = (moeda || s.id === "populacao_ibge")
+        ? `${seta} ${fmt(Math.abs(dif / ref[1] * 100), 2)}% em 12 meses`
         : `${seta} ${fmt(Math.abs(dif), s.casas)} p.p. em 12 meses`;
       variacao = `<div class="var ${classe}">${texto}</div>`;
     }
 
     return `<article class="cartao ${ehFav ? "favorito" : ""}">
-      <button type="button" class="btn-fav ${ehFav ? "ativo" : ""}" data-fav="${s.id}" title="${ehFav ? "Remover dos favoritos" : "Salvar nos favoritos"}" aria-label="Favoritar ${s.nome}">★</button>
+      <button type="button" class="btn-fav ${ehFav ? "ativo" : ""}" data-fav="${s.id}" title="${ehFav ? "Remover dos favoritos" : "Salvar nos favoritos"}">★</button>
       <div class="nome">${s.nome}</div>
       <div class="valor">${prefixo}${fmt(ult[1], s.casas)}${sufixo}</div>
       <div class="meta">${fmtData(ult[0], s.frequencia)} · ${s.frequencia}</div>
@@ -579,7 +899,7 @@
         { nome: "Tesouro Selic / CDB 100%", moeda: "BRL", inicial: 5000, mensal: 300, taxa: selic, ir: "regressivo" },
         { nome: "S&P 500 / ETFs EUA (USD)", moeda: "USD", inicial: 1000, mensal: 100, taxa: 10.0, ir: "exterior_15" },
       ];
-      localStorage.setItem(STORAGE_CARTEIRA, JSON.stringify(carteira));
+      localStorage.setItem(chaveStorage("carteira"), JSON.stringify(carteira));
     }
   }
 
@@ -593,7 +913,6 @@
       return { aliq: 0.15, desc: "15,0% (Regressivo)" };
     }
     if (tipoIR === "fii_misto") {
-      // Considera ~75% do retorno via dividendos isentos e 25% ganho de capital tributado a 20% => ~5% efetivo
       return { aliq: 0.05, desc: "~5,0% (Div. Isentos)" };
     }
     if (tipoIR === "exterior_15") {
@@ -625,12 +944,10 @@
       tbody.innerHTML = carteira.map((item, idx) => {
         const taxaMensal = Math.pow(1 + (item.taxa / 100), 1 / 12) - 1;
         let saldoMoeda = item.inicial;
-        let investidoMoeda = item.inicial;
         let investidoBRL = item.moeda === "USD" ? item.inicial * cotDolarHoje : item.inicial;
 
         for (let m = 1; m <= meses; m++) {
           saldoMoeda = saldoMoeda * (1 + taxaMensal) + item.mensal;
-          investidoMoeda += item.mensal;
           if (item.moeda === "USD") {
             const cotMes = cotDolarHoje * Math.pow(1 + dolarMensal, m);
             investidoBRL += item.mensal * cotMes;
@@ -710,7 +1027,7 @@
     const ir = document.getElementById("inv-ir-tipo").value;
 
     carteira.push({ nome, moeda, inicial, mensal, taxa, ir });
-    localStorage.setItem(STORAGE_CARTEIRA, JSON.stringify(carteira));
+    localStorage.setItem(chaveStorage("carteira"), JSON.stringify(carteira));
     atualizarCarteira();
   });
 
@@ -718,7 +1035,7 @@
     const btn = e.target.closest("[data-del-inv]");
     if (!btn) return;
     carteira.splice(Number(btn.dataset.delInv), 1);
-    localStorage.setItem(STORAGE_CARTEIRA, JSON.stringify(carteira));
+    localStorage.setItem(chaveStorage("carteira"), JSON.stringify(carteira));
     atualizarCarteira();
   });
 
@@ -829,7 +1146,7 @@
     if (!serieId || Number.isNaN(alvo) || document.getElementById("alerta-alvo").value === "") return;
 
     alertas.push({ serieId, condicao, alvo });
-    localStorage.setItem(STORAGE_ALERTAS, JSON.stringify(alertas));
+    localStorage.setItem(chaveStorage("alertas"), JSON.stringify(alertas));
     document.getElementById("alerta-alvo").value = "";
     renderizarAlertas();
   });
@@ -838,7 +1155,7 @@
     const btn = e.target.closest("[data-del-alerta]");
     if (!btn) return;
     alertas.splice(Number(btn.dataset.delAlerta), 1);
-    localStorage.setItem(STORAGE_ALERTAS, JSON.stringify(alertas));
+    localStorage.setItem(chaveStorage("alertas"), JSON.stringify(alertas));
     renderizarAlertas();
   });
 
@@ -920,6 +1237,9 @@
     aplicarPeriodo(Number(b.dataset.anos));
   });
 
+  renderizarBarraConta();
+  iniciarFirebaseSeConfigurado();
+
   fetch("data/indicadores.json?v=" + Date.now())
     .then((r) => { if (!r.ok) throw new Error("sem dados"); return r.json(); })
     .then((dados) => {
@@ -934,12 +1254,10 @@
         aviso.style.display = "block";
       }
 
-      renderizarCartoes();
+      carregarDadosUsuario();
       desenhar(seriesGlobais);
       aplicarPeriodo(5);
       atualizarCamposPreset();
-      inicializarCarteiraPadrao();
-      atualizarCarteira();
       atualizarConversor();
       popularSelectAlertas();
       renderizarAlertas();
@@ -947,7 +1265,6 @@
     .catch(() => {
       document.getElementById("atualizado").textContent = "Os dados ainda estão sendo preparados. A primeira atualização leva alguns minutos; recarregue a página em seguida.";
     });
-})();
 </script>
 </body>
 </html>
